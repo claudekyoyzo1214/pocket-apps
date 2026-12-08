@@ -298,7 +298,7 @@ const ytOk=id=>typeof id==="string"&&/^[\w-]{11}$/.test(id);
 function ytApi(){
   if(ytReady)return ytReady;
   ytReady=new Promise((ok,no)=>{const s=document.createElement("script"),t=setTimeout(()=>{ytReady=null;no(new Error("net"))},15000);
-    window.onYouTubeIframeAPIReady=()=>{try{ytP=new YT.Player("ytp",{host:"https://www.youtube-nocookie.com",width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{clearTimeout(t);ok(ytP)},onStateChange:e=>ytState(e.data),onError:e=>ytFail(e.data)}})}catch(e){clearTimeout(t);ytReady=null;no(e)}};
+    window.onYouTubeIframeAPIReady=()=>{try{ytP=new YT.Player("ytp",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{clearTimeout(t);ok(ytP)},onStateChange:e=>ytState(e.data),onError:e=>ytFail(e.data)}})}catch(e){clearTimeout(t);ytReady=null;no(e)}};
     s.onerror=()=>{clearTimeout(t);ytReady=null;no(new Error("net"))};s.src="https://www.youtube.com/iframe_api";document.head.append(s)});
   return ytReady;
 }
@@ -567,7 +567,9 @@ function draw(){
       el("div",{class:"seek"},el("input",{id:"seek",type:"range",min:0,max:1000,value:0,"aria-label":"Position in song",oninput:e=>{e.target.dataset.drag=1},onchange:e=>{delete e.target.dataset.drag;const d=P.dur()||(ytOn?t.len:t.dur);if(d)P.seek(e.target.value/1000*d)}}),el("div",{class:"num"},el("span",{id:"tNow",text:"0:00"}),el("span",{id:"tAll",text:mmss(ytOn?t.len:t.dur)}))),
       el("div",{class:"ctl"},el("button",{class:"tog","aria-pressed":prefs.shuffle,onclick:()=>{prefs.shuffle=!prefs.shuffle;keep();render()},text:"Shuffle"}),el("button",{"aria-label":"Previous song",onclick:()=>P.time()>4?P.seek(0):step(-1),text:"⏮"}),el("button",{class:"big",id:"bigPlay","aria-label":"Play or pause",onclick:toggle,text:P.paused()?"▶":"⏸"}),el("button",{"aria-label":"Next song",onclick:()=>step(1),text:"⏭"}),
         el("button",{class:"tog","aria-pressed":prefs.repeat!=="off",onclick:()=>{prefs.repeat={off:"all",all:"one",one:"off"}[prefs.repeat];keep();render()},text:{off:"Repeat",all:"Repeat all",one:"Repeat 1"}[prefs.repeat]})));
-    if(ytOn&&t.src==="preview")v.append(el("p",{class:"muted small",style:"margin:0;width:100%;text-align:left",text:"Full song, played by YouTube. Keep Nightjar open on the screen while it plays."}));
+    if(ytOn&&t.src==="preview")v.append(el("div",{class:"full"},el("span",{class:"muted small",text:"Full song, played by YouTube. Keep Nightjar open on the screen while it plays."}),
+      ytOk(ytIds[ytI])?el("div",{class:"acts"},el("a",{class:"btn primary",href:"https://music.youtube.com/watch?v="+ytIds[ytI],target:"_blank",rel:"noopener",onclick:()=>P.pause(),text:"Open in YouTube Music"})):null, // the same song in the owner's own YouTube Music app, where their Premium applies
+      ytOk(ytIds[ytI])?el("span",{class:"muted small",text:"With YouTube Premium, the YouTube Music app plays this song with no ads, even with the phone locked."}):null));
     else if(t.src==="preview"){const term=encodeURIComponent(t.artist+" "+t.title);
       v.append(el("div",{class:"full"},el("b",{text:"This is a 30-second preview"+(t.len?" of a "+mmss(t.len)+" song":"")}),el("span",{class:"muted small",text:"Play the full song in a music app you already have:"}),
         el("div",{class:"acts"},el("a",{class:"btn primary",href:"https://music.youtube.com/search?q="+term,text:"YouTube Music"}),t.link?el("a",{class:"btn",href:t.link,text:"Apple Music"}):null,el("a",{class:"btn",href:"https://open.spotify.com/search/"+term,text:"Spotify"})),fullNote()))}
