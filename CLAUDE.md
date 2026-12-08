@@ -16,4 +16,5 @@ https://claudekyoyzo1214.github.io/pocket-apps/
 
 - Everything stays on the user's own device. No accounts, no ads, no shared data between people.
 - Nightjar's online features (`window.STANDALONE`) use the iTunes Search API over JSONP for the catalogue and 30-second previews, and the Audius API for free full songs. Do not add sources that strip ads from or scrape other streaming services.
+- Nightjar plays full-length catalogue songs only through the official YouTube embedded player, which must stay visible (at least 200x200) with its ads and branding untouched. The song is looked up with the YouTube Data API using the owner's own key, pasted in the app's Settings and kept on the device (`nightjar.ytkey`); found video ids are remembered in `nightjar.yt`. Without a key, or when a video cannot be embedded, it falls back to the 30-second preview. Never pull audio out of YouTube or any other service.
 - When the service worker logic changes, bump the cache name `C` in `src/build.js`.
