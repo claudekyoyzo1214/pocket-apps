@@ -83,6 +83,7 @@ button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 <body>
 <script>
 // Standalone build: saving goes through the phone's share sheet or a normal download.
+window.STANDALONE=true;
 window.claude={use:function(n){return Promise.resolve(n==="downloads"?{save:function(o){
   var d=o.data,ext=(o.filename.split(".").pop()||"").toLowerCase(),types={mp4:"video/mp4",webm:"video/webm",pdf:"application/pdf",zip:"application/zip",txt:"text/plain",json:"application/json",jpg:"image/jpeg",png:"image/png"};
   var blob=d instanceof Blob?(d.type?d:new Blob([d],{type:types[ext]||"application/octet-stream"})):new Blob([d],{type:types[ext]||"application/octet-stream"});

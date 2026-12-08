@@ -41,6 +41,7 @@ button{cursor:pointer}
 <body>
 <script>
 // Standalone build: saving goes through the phone's share sheet or a normal download.
+window.STANDALONE=true;
 window.claude={use:function(n){return Promise.resolve(n==="downloads"?{save:function(o){
   var d=o.data,ext=(o.filename.split(".").pop()||"").toLowerCase(),types={mp4:"video/mp4",webm:"video/webm",pdf:"application/pdf",zip:"application/zip",txt:"text/plain",json:"application/json",jpg:"image/jpeg",png:"image/png"};
   var blob=d instanceof Blob?(d.type?d:new Blob([d],{type:types[ext]||"application/octet-stream"})):new Blob([d],{type:types[ext]||"application/octet-stream"});
@@ -114,7 +115,7 @@ textarea{width:100%;min-height:170px;background:var(--surface);border:1px solid 
 .mini span{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini .open{all:unset;cursor:pointer;min-width:0}
 .mini .bar{height:3px;background:var(--line)}.mini .bar i{display:block;height:100%;width:0;background:var(--accent)}
-nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{border:0;background:none;padding:10px 2px;font-weight:700;font-size:13px;color:var(--muted);min-height:48px}
 nav button[aria-current="page"]{color:var(--accent)}
 #toast{position:fixed;left:16px;right:16px;bottom:140px;margin:0 auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-weight:700;font-size:14px;display:none;z-index:5}
@@ -142,6 +143,7 @@ const el=(t,a={},...k)=>{const n=document.createElement(t);for(const[p,v]of Obje
 let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",3800)};
 const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const audio=$("audio");
+document.addEventListener("error",e=>{const i=e.target;if(i&&i.tagName==="IMG"&&!i.dataset.fb){i.dataset.fb=1;i.src="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b2a24"/><circle cx="50" cy="50" r="22" fill="none" stroke="#ff7a45" stroke-width="4"/><circle cx="50" cy="50" r="5" fill="#ff7a45"/></svg>')}},true);
 const LOGO="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 120\" role=\"img\" aria-hidden=\"true\"><rect width=\"120\" height=\"120\" rx=\"27\" fill=\"#17100e\" stroke=\"#3b2a24\" stroke-width=\"2\"/><mask id=\"nj\"><rect width=\"120\" height=\"120\" fill=\"#fff\"/><circle cx=\"64\" cy=\"42\" r=\"27\"/></mask><circle cx=\"50\" cy=\"54\" r=\"31\" fill=\"#ff7a45\" mask=\"url(#nj)\"/><g fill=\"#f6ece6\"><rect x=\"70\" y=\"72\" width=\"9\" height=\"24\" rx=\"4.5\"/><rect x=\"84\" y=\"58\" width=\"9\" height=\"38\" rx=\"4.5\"/><rect x=\"98\" y=\"78\" width=\"9\" height=\"18\" rx=\"4.5\"/></g></svg>";
 
 // ---------- small settings, kept in this browser when possible ----------
@@ -155,14 +157,16 @@ const skin=()=>{if(prefs.skin==="ember")document.documentElement.removeAttribute
 let db=null,stored=true;
 const idb=()=>new Promise(ok=>{try{const r=indexedDB.open("nightjar",1);r.onupgradeneeded=()=>r.result.createObjectStore("tracks",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}});
 const tx=(mode,fn)=>new Promise(ok=>{if(!db)return ok(null);try{const t=db.transaction("tracks",mode),r=fn(t.objectStore("tracks"));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>{stored=false;ok(null)}}catch(e){stored=false;ok(null)}});
-const put=t=>{if(t.demo)return;const{url,art,...rec}=t;return tx("readwrite",s=>s.put(rec))};
+const put=t=>{if(t.demo)return;const{art,...rec}=t;if(!t.online)delete rec.url;return tx("readwrite",s=>s.put(rec))};
 
 // ---------- tracks ----------
 let tracks=[],queue=[],qi=-1,view="songs",filter="all",search="",openRow=null,lrcFor=null,sleepT=null,sleepMin=0;
-const byId=id=>tracks.find(t=>t.id===id);
+const found=new Map(),ONLINE=!!window.STANDALONE;
+const byId=id=>tracks.find(t=>t.id===id)||found.get(id);
+let fq="",fsrc="full",fres=null,fbusy=false,ferr="";
 const cur=()=>byId(queue[qi]);
 function sleeve(t){ // cover art, or a generated one from the title
-  if(t.art)return t.art;if(t.cover){t.art=URL.createObjectURL(t.cover);return t.art}
+  if(t.art)return t.art;if(t.artUrl&&/^https:\/\//.test(t.artUrl))return t.art=t.artUrl;if(t.cover){t.art=URL.createObjectURL(t.cover);return t.art}
   let h=0;for(const c of t.title+t.artist)h=(h*31+c.charCodeAt(0))>>>0;const a=h%360,b=(a+40+h%90)%360;
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl('+a+' 70% 48%)"/><stop offset="1" stop-color="hsl('+b+' 75% 28%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="'+(30+h%40)+'" cy="'+(30+(h>>3)%40)+'" r="'+(18+h%14)+'" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3"/><circle cx="'+(30+h%40)+'" cy="'+(30+(h>>3)%40)+'" r="4" fill="rgba(255,255,255,.8)"/></svg>';
   t.art="data:image/svg+xml,"+encodeURIComponent(svg);return t.art;
@@ -208,6 +212,32 @@ function demo(){
     lrc:"[00:00.50]This sound was made by the app\n[00:04.50]so you can try every button\n[00:08.50]Add your own songs on the Songs tab\n[00:12.50]and this test tone goes away\n[00:16.50]Lines light up in time with the music\n[00:20.50]when a song has an .lrc lyrics file"};
 }
 
+// ---------- online search (home-screen version only) ----------
+const mk=o=>Object.assign({online:true,album:"",fav:false,added:0,cover:null,lrc:""},o);
+async function searchFull(q){ // full songs that artists have published on Audius
+  const r=await fetch("https://api.audius.co/v1/tracks/search?app_name=nightjar&limit=30&query="+encodeURIComponent(q));if(!r.ok)throw new Error("net");const j=await r.json();
+  return(j.data||[]).filter(x=>x&&x.id&&x.is_streamable!==false).map(x=>mk({id:"a_"+x.id,src:"Full song",title:String(x.title||"Untitled"),artist:String(x.user&&x.user.name||"Unknown artist"),dur:+x.duration||0,url:"https://api.audius.co/v1/tracks/"+encodeURIComponent(x.id)+"/stream?app_name=nightjar",artUrl:x.artwork&&x.artwork["150x150"]||""}));
+}
+function searchPreview(q){ // 30-second previews of mainstream songs from the iTunes catalogue
+  return new Promise((ok,no)=>{const cb="njcb"+Date.now(),s=document.createElement("script"),done=()=>{clearTimeout(t);delete window[cb];s.remove()},t=setTimeout(()=>{done();no(new Error("net"))},12000);
+    window[cb]=j=>{done();ok((j&&j.results||[]).filter(x=>x.previewUrl&&/^https:\/\//.test(x.previewUrl)).map(x=>mk({id:"p_"+x.trackId,src:"30 second preview",title:String(x.trackName||"Untitled"),artist:String(x.artistName||"Unknown artist"),album:String(x.collectionName||""),dur:30,url:x.previewUrl,artUrl:x.artworkUrl100||"",link:/^https:\/\//.test(x.trackViewUrl||"")?x.trackViewUrl:""})))};
+    s.onerror=()=>{done();no(new Error("net"))};s.src="https://itunes.apple.com/search?media=music&entity=song&limit=30&term="+encodeURIComponent(q)+"&callback="+cb;document.head.append(s)});
+}
+async function runFind(){
+  const q=fq.trim();if(!q||fbusy)return;fbusy=true;ferr="";render();
+  try{fres=await(fsrc==="full"?searchFull(q):searchPreview(q));fres.forEach(t=>found.set(t.id,t))}catch(e){fres=null;ferr=navigator.onLine===false?"You are offline. Connect to the internet and try again.":"The search did not answer. Try again in a moment."}
+  fbusy=false;if(view==="find")render();
+}
+function findRow(t,list){
+  const on=cur()&&cur().id===t.id,have=tracks.some(x=>x.id===t.id),li=el("li",{class:"song"+(on?" on":"")});
+  li.append(el("div",{class:"main"},
+    el("button",{class:"play","aria-label":"Play "+t.title,onclick:()=>playFrom(list,t.id)},el("img",{class:"sleeve",width:48,height:48,alt:"",loading:"lazy",src:sleeve(t)}),
+      el("div",{style:"min-width:0"},el("b",{text:t.title}),el("span",{class:"sub num",text:t.artist+" · "+(t.src==="Full song"?mmss(t.dur):"30 sec preview")}))),
+    t.link?el("a",{class:"ico",href:t.link,"aria-label":"Open "+t.title+" in Apple Music",style:"display:grid;place-items:center;text-decoration:none",text:"↗"}):el("span",{}),
+    el("button",{class:"ico"+(have?" fav":""),"aria-label":have?"In your library":"Add "+t.title+" to your library",onclick:()=>{if(have)return;t.added=Date.now();tracks=tracks.filter(x=>!x.demo);tracks.push(t);put(t);toast("Added to your songs");render()},text:have?"✓":"＋"})));
+  return li;
+}
+
 // ---------- playback ----------
 function visible(){
   const q=search.trim().toLowerCase();let l=tracks.filter(t=>(filter==="all"||t.fav)&&(!q||(t.title+" "+t.artist+" "+t.album).toLowerCase().includes(q)));
@@ -227,7 +257,7 @@ function step(d,auto){
 }
 const toggle=()=>{if(!cur()){const l=visible();if(l.length)playFrom(l,l[0].id);return}audio.paused?audio.play().catch(()=>{}):audio.pause()};
 audio.onended=()=>step(1,true);
-audio.onerror=()=>{if(audio.src&&cur())toast("This song could not be played.")};
+audio.onerror=()=>{if(audio.src&&cur())toast(cur().online?"This online song could not be loaded. Check your connection.":"This song could not be played.")};
 audio.onplay=audio.onpause=()=>paint();
 function mediaInfo(t){try{if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album});
   navigator.mediaSession.setActionHandler("play",()=>audio.play());navigator.mediaSession.setActionHandler("pause",()=>audio.pause());navigator.mediaSession.setActionHandler("nexttrack",()=>step(1));navigator.mediaSession.setActionHandler("previoustrack",()=>step(-1))}}catch(e){}}
@@ -248,7 +278,7 @@ audio.ontimeupdate=()=>{
 };
 
 // ---------- screens ----------
-const TABS=[["songs","Songs"],["now","Playing"],["lyrics","Lyrics"],["queue","Queue"],["look","Look"]];
+const TABS=[["songs","Songs"],...(ONLINE?[["find","Find"]]:[]),["now","Playing"],["lyrics","Lyrics"],["queue","Queue"],["look","Look"]];
 function paint(){ // mini player and tab bar
   const t=cur(),m=$("mini");m.hidden=!t||view==="now";if(t){$("miniArt").src=sleeve(t);$("miniTitle").textContent=t.title;$("miniSub").textContent=t.artist}
   $("miniPlay").textContent=audio.paused?"▶":"⏸";const b=$("bigPlay");if(b)b.textContent=audio.paused?"▶":"⏸";
@@ -261,7 +291,7 @@ function songRow(t,list,extra){
   const on=cur()&&cur().id===t.id,li=el("li",{class:"song"+(on?" on":"")});
   li.append(el("div",{class:"main"},
     el("button",{class:"play","aria-label":"Play "+t.title,onclick:()=>extra&&extra.jump!=null?(qi=extra.jump,start()):playFrom(list,t.id)},el("img",{class:"sleeve",width:48,height:48,alt:"",src:sleeve(t)}),
-      el("div",{style:"min-width:0"},el("b",{},t.title,t.demo?el("span",{class:"pill",text:"Demo"}):null),el("span",{class:"sub num",text:t.artist+(t.dur?" · "+mmss(t.dur):"")}))),
+      el("div",{style:"min-width:0"},el("b",{},t.title,t.demo?el("span",{class:"pill",text:"Demo"}):null),el("span",{class:"sub num",text:t.artist+(t.dur?" · "+mmss(t.dur):"")+(t.online?" · online":"")}))),
     extra&&extra.remove?el("button",{class:"ico","aria-label":"Remove from queue",onclick:extra.remove,text:"✕"}):el("button",{class:"ico"+(t.fav?" fav":""),"aria-label":t.fav?"Remove from favourites":"Add to favourites","aria-pressed":t.fav,onclick:()=>{t.fav=!t.fav;put(t);render()},text:t.fav?"♥":"♡"}),
     extra&&extra.remove?null:el("button",{class:"ico","aria-label":"More for "+t.title,"aria-expanded":openRow===t.id,onclick:()=>{openRow=openRow===t.id?null:t.id;render()},text:"⋯"})));
   if(openRow===t.id&&!(extra&&extra.remove))li.append(el("div",{class:"more"},
@@ -283,6 +313,16 @@ function render(){
     if(!list.length)v.append(el("p",{class:"muted",text:filter==="fav"?"No favourites yet. Tap the heart on a song.":"No songs match that search."}));
     if(tracks.length===1&&tracks[0].demo)v.append(el("div",{class:"empty"},el("b",{text:"Add music from this device"}),el("p",{class:"muted small",style:"margin:6px 0 0",text:"Nightjar plays audio files you already have, such as MP3, M4A, WAV and FLAC. Tap Add songs and pick them from Files. There are no ads and no account, and nothing is uploaded."})));
     if(!stored||!db)v.append(el("p",{class:"muted small",text:"This browser is not letting Nightjar keep songs between visits, so add them again next time."}));
+  }
+  else if(view==="find"){
+    v.append(el("h2",{style:"font-size:20px",text:"Find music online"}),
+      el("form",{class:"tools",onsubmit:e=>{e.preventDefault();fq=$("fq").value;runFind()}},el("input",{id:"fq",type:"search",enterkeyhint:"search",placeholder:"Song, artist or mood","aria-label":"Search for music online",value:fq}),el("button",{class:"btn primary",type:"submit",text:fbusy?"Searching…":"Search"})),
+      el("div",{class:"chips"},[["full","Full songs"],["preview","Chart previews"]].map(([k,l])=>el("button",{class:"chip","aria-pressed":fsrc===k,onclick:()=>{fsrc=k;fq=$("fq").value;fres=null;if(fq.trim())runFind();else render()},text:l}))),
+      el("p",{class:"muted small",style:"margin:0",text:fsrc==="full"?"Full-length songs that artists have shared for free on Audius. Tap a song to play it, or ＋ to keep it in your songs.":"30-second previews of mainstream songs from the iTunes catalogue. Tap ↗ to open the full song in Apple Music."}));
+    if(ferr)v.append(el("p",{role:"alert",style:"font-weight:700",text:ferr}));
+    else if(fres&&!fres.length)v.append(el("p",{class:"muted",text:"Nothing found for that. Try fewer words or switch tabs above."}));
+    else if(fres)v.append(el("ul",{class:"songs"},fres.map(t=>findRow(t,fres))));
+    else if(!fbusy)v.append(el("div",{class:"empty"},el("b",{text:"Try a search"}),el("p",{class:"muted small",style:"margin:6px 0 0",text:"For example: lofi, piano, synthwave, or an artist name. This needs an internet connection."})));
   }
   else if(view==="now"){
     const t=cur();v.classList.add("now");
@@ -333,7 +373,7 @@ function render(){
 (async()=>{
   tracks=[demo()];render();
   db=await idb();const saved=await tx("readonly",s=>s.getAll());
-  if(saved&&saved.length){tracks=saved.filter(t=>t.blob);if(!tracks.length)tracks=[demo()];render()}
+  if(saved&&saved.length){tracks=saved.filter(t=>t.blob||(t.online&&/^https:\/\//.test(t.url||"")));if(!tracks.length)tracks=[demo()];render()}
 })();
 })();
 </script>
