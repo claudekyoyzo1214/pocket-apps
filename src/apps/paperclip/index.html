@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paperclip PDF Toolkit</title>
+<meta name="claude:search" content="Paperclip is a set of PDF tools that run on your device with no uploads, ads or sign-up. Merge, split, extract, delete, rotate and reorder pages, turn photos into a PDF, turn a PDF into images, compress, add page numbers or a watermark, and more. Cool grey paper layout with a cobalt blue accent and a searchable grid of tools. Also known as a PDF editor, PDF merger, PDF compressor or document scanner.">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a filing cabinet. Tools sit in labelled drawers (groups); opening one swaps the grid for a single work sheet: files, options, result. */
+:root{--bg:#eceef3;--surface:#ffffff;--ink:#141a2b;--muted:#59627d;--line:#d2d7e3;--accent:#2143cf;--on-accent:#fff;--soft:#e2e6f0;--bad:#b3261e;--good:#17714b;
+--display:"Archivo","Arial Black",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e111a;--surface:#171b28;--ink:#e9ecf5;--muted:#9aa3bd;--line:#2a3044;--accent:#7f9bff;--on-accent:#0b1026;--soft:#1f2536;--bad:#ff8a80;--good:#5fd6a2}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e111a;--surface:#171b28;--ink:#e9ecf5;--muted:#9aa3bd;--line:#2a3044;--accent:#7f9bff;--on-accent:#0b1026;--soft:#1f2536;--bad:#ff8a80;--good:#5fd6a2}
+.logo{display:flex;align-items:center;gap:12px}.logo svg{width:52px;height:52px;flex:none;display:block}
+[hidden]{display:none!important}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px;display:flex;flex-direction:column;gap:18px}
+.muted{color:var(--muted)}.small{font-size:13.5px}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top h1{font-size:38px;font-stretch:118%;font-weight:900;letter-spacing:-.02em;line-height:1}
+.top h1 i{font-style:normal;color:var(--accent)}
+.top p{margin:8px 0 0;max-width:46ch}
+.count{display:inline-block;margin-top:10px;font:500 12.5px var(--mono);border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--surface)}
+#search{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:12px 14px;min-height:46px}
+</style>
+<header class="top" id="top">
+  <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#2143cf"/><path transform="rotate(24 60 60)" d="M78 46V82a18 18 0 0 1-36 0V36a12 12 0 0 1 24 0V80a6 6 0 0 1-12 0V46" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Paper<i>clip</i></h1></div>
+  <p class="muted">PDF tools that run on this device. No uploads, no ads, no sign-up.</p>
+  <span class="count" id="count"></span>
+</header>
+
+<style>
+#home{display:flex;flex-direction:column;gap:18px}
+.group h2{font:500 12.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:360px){.grid{grid-template-columns:1fr}}
+.tool{text-align:left;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px 12px 12px 4px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-height:76px}
+.tool b{font-family:var(--display);font-stretch:105%;font-size:15.5px;line-height:1.2}
+.tool span{font-size:12.5px;color:var(--muted);line-height:1.3}
+.carry{background:var(--soft);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+</style>
+<main id="home">
+  <label for="search" class="small muted" style="margin-bottom:-12px">Find a tool</label>
+  <input id="search" type="search" placeholder="merge, split, compress…" autocomplete="off">
+  <div id="carry" class="carry" hidden></div>
+  <div id="groups" style="display:flex;flex-direction:column;gap:18px"></div>
+</main>
+
+<style>
+#sheet{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.back{align-self:flex-start;border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;padding:8px 0;min-height:40px}
+.files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.files li{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14px}
+.files li span{overflow-wrap:anywhere}
+.files .ctl{display:flex;gap:4px}
+.files button{border:1px solid var(--line);background:var(--surface);border-radius:6px;min-width:34px;min-height:34px;cursor:pointer}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600}
+.field input,.field select{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px;min-height:44px;font-weight:400}
+.field small{font-weight:400;color:var(--muted)}
+.err{color:var(--bad);font-weight:600;font-size:14px}
+.result{border-color:var(--good)}
+.result h3{font-size:17px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.prog{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--accent)}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;margin:0 auto;max-width:480px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:10px;font-weight:600;font-size:14px;display:none;z-index:5}
+</style>
+<main id="sheet" hidden></main>
+
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const el=(t,a={},...k)=>{const n=document.createElement(t);for(const[p,v]of Object.entries(a)){if(p==="class")n.className=v;else if(p==="text")n.textContent=v;else if(p.startsWith("on"))n.addEventListener(p.slice(2),v);else if(v!==false&&v!=null)n.setAttribute(p,v===true?"":v)}k.flat().forEach(c=>c!=null&&n.append(c));return n};
+const size=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",4200)};
+const L=()=>{if(!window.PDFLib)throw new Error("The PDF engine did not load. Check your connection and reload.");return window.PDFLib};
+const PJ=()=>{const p=window.pdfjsLib;if(!p)throw new Error("The PDF viewer engine did not load. Check your connection and reload.");p.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";return p};
+
+let dl=null;
+try{window.claude&&window.claude.use&&window.claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}catch(e){}
+async function save(name,blob){
+  if(!dl){toast("Saving is not available in this view. Open Paperclip in the Claude app or on claude.ai.");return}
+  try{await dl.save({filename:name,data:blob});toast("Saved "+name)}
+  catch(e){const c=e&&e.code;toast(c==="declined"?"Save cancelled.":c==="rate_limited"?"One save at a time. Try again in a moment.":c==="host_unavailable"?"This app cannot save files. Open Paperclip in a browser to save.":"Could not save the file.")}
+}
+
+// ---------- helpers ----------
+const base=f=>f.name.replace(/\.[^.]+$/,"").replace(/[^\p{L}\p{N} ._-]/gu,"").trim().slice(0,70)||"document";
+async function load(f){try{return await L().PDFDocument.load(await f.arrayBuffer())}catch(e){throw new Error(/encrypt/i.test(e.message)?f.name+" is locked with a password. Unlock it first, then try again.":f.name+" could not be read as a PDF.")}}
+async function out(doc,name,note){const b=await doc.save({useObjectStreams:true});return{name:name+".pdf",blob:new Blob([b],{type:"application/pdf"}),note:note||doc.getPageCount()+" pages"}}
+function pages(str,n,keepOrder){ // "1-3, 5, 8-" -> zero-based page indexes
+  str=(str||"").trim();if(!str)return[...Array(n).keys()];const r=[];
+  for(const part of str.split(/[,\s]+/).filter(Boolean)){
+    const m=part.match(/^(\d*)(-?)(\d*)$/);if(!m||(!m[1]&&!m[3]))throw new Error('"'+part+'" is not a page or range. Use something like 1-3, 5, 8-.');
+    let a=m[1]?+m[1]:1,b=m[2]?(m[3]?+m[3]:n):a;if(a<1||b<1||a>n||b>n)throw new Error("This PDF has "+n+" pages. Page "+(a>n||a<1?a:b)+" does not exist.");
+    if(a<=b)for(let i=a;i<=b;i++)r.push(i-1);else for(let i=a;i>=b;i--)r.push(i-1);
+  }
+  return keepOrder?r:[...new Set(r)].sort((x,y)=>x-y);
+}
+async function pick(src,idx){const d=await L().PDFDocument.create();(await d.copyPages(src,idx)).forEach(p=>d.addPage(p));return d}
+const toBlob=(cv,type,q)=>new Promise(r=>cv.toBlob(r,type,q));
+async function raster(f,scale,each,prog){ // render every page to a canvas with pdf.js
+  const pdf=await PJ().getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise.catch(e=>{throw new Error(/password/i.test(e.message)?f.name+" is locked with a password.":f.name+" could not be read as a PDF.")});
+  const cv=document.createElement("canvas"),ctx=cv.getContext("2d");
+  for(let i=1;i<=pdf.numPages;i++){
+    const pg=await pdf.getPage(i),pt=pg.getViewport({scale:1}),vp=pg.getViewport({scale});
+    cv.width=Math.ceil(vp.width);cv.height=Math.ceil(vp.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:ctx,viewport:vp}).promise;await each(cv,ctx,i,pdf.numPages,pt);prog(i/pdf.numPages);
+  }
+}
+async function rebuild(f,scale,q,gray,prog){ // pages become pictures: smaller, but text is no longer selectable
+  const d=await L().PDFDocument.create();
+  await raster(f,scale,async(cv,ctx,i,n,pt)=>{
+    if(gray){const im=ctx.getImageData(0,0,cv.width,cv.height),a=im.data;for(let k=0;k<a.length;k+=4){const y=a[k]*.299+a[k+1]*.587+a[k+2]*.114;a[k]=a[k+1]=a[k+2]=y}ctx.putImageData(im,0,0)}
+    const img=await d.embedJpg(await(await toBlob(cv,"image/jpeg",q)).arrayBuffer());
+    d.addPage([pt.width,pt.height]).drawImage(img,{x:0,y:0,width:pt.width,height:pt.height});
+  },prog);return d;
+}
+const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error(f.name+" could not be opened as a picture."))};im.src=u});
+const SIZES={a4:[595.28,841.89],letter:[612,792]};
+
+// ---------- the tools ----------
+const T=[
+{g:"Combine and split",id:"merge",n:"Merge PDFs",d:"Join several PDFs into one, in the order you set.",inp:"pdfs",min:2,
+ run:async(fs,o,p)=>{const d=await L().PDFDocument.create();for(let i=0;i<fs.length;i++){const s=await load(fs[i]);(await d.copyPages(s,s.getPageIndices())).forEach(x=>d.addPage(x));p((i+1)/fs.length)}return out(d,base(fs[0])+"-merged")}},
+{g:"Combine and split",id:"mix",n:"Alternate and mix",d:"Interleave the pages of two PDFs, like fronts and backs.",inp:"pdfs",min:2,max:2,
+ run:async(fs)=>{const a=await load(fs[0]),b=await load(fs[1]),d=await L().PDFDocument.create(),pa=await d.copyPages(a,a.getPageIndices()),pb=await d.copyPages(b,b.getPageIndices());for(let i=0;i<Math.max(pa.length,pb.length);i++){pa[i]&&d.addPage(pa[i]);pb[i]&&d.addPage(pb[i])}return out(d,base(fs[0])+"-mixed")}},
+{g:"Combine and split",id:"split",n:"Split PDF",d:"Break a PDF into smaller files, packed in one zip.",inp:"pdf",
+ opts:[{k:"every",l:"Pages per file",t:"number",v:1,min:1}],
+ run:async(fs,o,p)=>{const s=await load(fs[0]),n=s.getPageCount(),e=Math.max(1,o.every|0);if(!window.JSZip)throw new Error("The zip engine did not load. Reload and try again.");const z=new JSZip();let c=0;
+  for(let i=0;i<n;i+=e){const d=await pick(s,[...Array(Math.min(e,n-i)).keys()].map(x=>x+i));c++;z.file(base(fs[0])+"-part"+String(c).padStart(2,"0")+".pdf",await d.save());p((i+e)/n)}
+  return{name:base(fs[0])+"-split.zip",blob:await z.generateAsync({type:"blob"}),note:c+" files in one zip"}}},
+{g:"Combine and split",id:"extract",n:"Extract pages",d:"Keep only the pages you name in a new PDF.",inp:"pdf",
+ opts:[{k:"r",l:"Pages to keep",t:"range",ph:"1-3, 5, 8-"}],
+ run:async(fs,o)=>{const s=await load(fs[0]);if(!o.r.trim())throw new Error("Type the pages to keep, like 1-3, 5.");return out(await pick(s,pages(o.r,s.getPageCount())),base(fs[0])+"-pages")}},
+{g:"Pages",id:"delete",n:"Delete pages",d:"Remove the pages you do not want.",inp:"pdf",
+ opts:[{k:"r",l:"Pages to remove",t:"range",ph:"2, 4-6"}],
+ run:async(fs,o)=>{const s=await load(fs[0]),n=s.getPageCount();if(!o.r.trim())throw new Error("Type the pages to remove, like 2, 4-6.");const gone=new Set(pages(o.r,n)),keep=[...Array(n).keys()].filter(i=>!gone.has(i));if(!keep.length)throw new Error("That would remove every page.");return out(await pick(s,keep),base(fs[0])+"-trimmed")}},
+{g:"Pages",id:"rotate",n:"Rotate pages",d:"Turn all pages or just some of them.",inp:"pdf",
+ opts:[{k:"a",l:"Turn",t:"select",v:"90",c:[["90","Right (90°)"],["180","Upside down (180°)"],["270","Left (90°)"]]},{k:"r",l:"Pages",t:"range",ph:"Leave empty for all pages"}],
+ run:async(fs,o)=>{const s=await load(fs[0]),ps=s.getPages();pages(o.r,ps.length).forEach(i=>ps[i].setRotation(L().degrees((ps[i].getRotation().angle+ +o.a)%360)));return out(s,base(fs[0])+"-rotated")}},
+{g:"Pages",id:"reorder",n:"Reorder pages",d:"Put pages in any order you type. Repeats are allowed.",inp:"pdf",
+ opts:[{k:"r",l:"New order",t:"range",ph:"3, 1, 2, 4-6"}],
+ run:async(fs,o)=>{const s=await load(fs[0]);if(!o.r.trim())throw new Error("Type the new page order, like 3, 1, 2.");return out(await pick(s,pages(o.r,s.getPageCount(),true)),base(fs[0])+"-reordered")}},
+{g:"Pages",id:"reverse",n:"Reverse order",d:"Flip the page order, last page first.",inp:"pdf",
+ run:async(fs)=>{const s=await load(fs[0]);return out(await pick(s,s.getPageIndices().reverse()),base(fs[0])+"-reversed")}},
+{g:"Pages",id:"blank",n:"Add blank pages",d:"Insert empty pages anywhere in the PDF.",inp:"pdf",
+ opts:[{k:"after",l:"Insert after page",t:"number",v:1,min:0,h:"Use 0 to add them at the very start."},{k:"c",l:"How many",t:"number",v:1,min:1}],
+ run:async(fs,o)=>{const s=await load(fs[0]),n=s.getPageCount(),at=Math.min(Math.max(0,o.after|0),n),ref=s.getPage(Math.max(0,Math.min(at,n)-1)).getSize();for(let i=0;i<Math.max(1,o.c|0);i++)s.insertPage(at,[ref.width,ref.height]);return out(s,base(fs[0])+"-with-blanks")}},
+{g:"Pages",id:"resize",n:"Resize pages",d:"Fit every page onto A4 or US Letter paper.",inp:"pdf",
+ opts:[{k:"s",l:"Paper",t:"select",v:"letter",c:[["letter","US Letter"],["a4","A4"]]}],
+ run:async(fs,o)=>{const s=await load(fs[0]),d=await L().PDFDocument.create(),em=await d.embedPages(s.getPages());em.forEach(e=>{const land=e.width>e.height,[w,h]=land?[...SIZES[o.s]].reverse():SIZES[o.s],k=Math.min(w/e.width,h/e.height);d.addPage([w,h]).drawPage(e,{x:(w-e.width*k)/2,y:(h-e.height*k)/2,xScale:k,yScale:k})});return out(d,base(fs[0])+"-"+o.s)}},
+{g:"Convert",id:"img2pdf",n:"Photos to PDF",d:"Scan paper with your camera or pick pictures, and get one PDF.",inp:"images",
+ opts:[{k:"s",l:"Page size",t:"select",v:"fit",c:[["fit","Match each picture"],["letter","US Letter"],["a4","A4"]]},{k:"m",l:"Margin",t:"select",v:"0",c:[["0","None"],["18","Small"],["36","Large"]]}],
+ run:async(fs,o,p)=>{const d=await L().PDFDocument.create(),cv=document.createElement("canvas");
+  for(let i=0;i<fs.length;i++){const im=await loadImg(fs[i]),k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight));cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const c=cv.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,cv.width,cv.height);c.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);
+   const j=await d.embedJpg(await(await toBlob(cv,"image/jpeg",.86)).arrayBuffer()),m=+o.m;let w,h;if(o.s==="fit"){w=cv.width*.5+m*2;h=cv.height*.5+m*2}else{[w,h]=cv.width>cv.height?[...SIZES[o.s]].reverse():SIZES[o.s]}
+   const s=Math.min((w-m*2)/cv.width,(h-m*2)/cv.height);d.addPage([w,h]).drawImage(j,{x:(w-cv.width*s)/2,y:(h-cv.height*s)/2,width:cv.width*s,height:cv.height*s});p((i+1)/fs.length)}
+  return out(d,base(fs[0])+"-scan")}},
+{g:"Convert",id:"pdf2img",n:"PDF to pictures",d:"Save every page as a JPG or PNG image.",inp:"pdf",
+ opts:[{k:"f",l:"Picture type",t:"select",v:"jpg",c:[["jpg","JPG (smaller)"],["png","PNG (sharper)"]]},{k:"q",l:"Sharpness",t:"select",v:"2",c:[["1.5","Standard"],["2","High"],["3","Very high"]]}],
+ run:async(fs,o,p)=>{const shots=[];await raster(fs[0],+o.q,async(cv,c,i)=>{shots.push([base(fs[0])+"-page"+String(i).padStart(2,"0")+"."+o.f,await toBlob(cv,o.f==="png"?"image/png":"image/jpeg",.9)])},p);
+  if(shots.length===1)return{name:shots[0][0],blob:shots[0][1],note:"1 picture"};if(!window.JSZip)throw new Error("The zip engine did not load. Reload and try again.");const z=new JSZip();shots.forEach(s=>z.file(s[0],s[1]));return{name:base(fs[0])+"-pictures.zip",blob:await z.generateAsync({type:"blob"}),note:shots.length+" pictures in one zip"}}},
+{g:"Convert",id:"text",n:"Extract text",d:"Pull the words out of a PDF into a plain text file.",inp:"pdf",
+ run:async(fs,o,p)=>{const pdf=await PJ().getDocument({data:new Uint8Array(await fs[0].arrayBuffer())}).promise.catch(()=>{throw new Error(fs[0].name+" could not be read as a PDF.")});let t="";
+  for(let i=1;i<=pdf.numPages;i++){const c=await(await pdf.getPage(i)).getTextContent();t+="--- Page "+i+" ---\n"+c.items.map(x=>x.str+(x.hasEOL?"\n":" ")).join("").trim()+"\n\n";p(i/pdf.numPages)}
+  if(t.replace(/--- Page \d+ ---/g,"").trim().length<2)throw new Error("No text found. This PDF is probably made of scanned pictures.");return{name:base(fs[0])+".txt",blob:new Blob([t],{type:"text/plain"}),note:pdf.numPages+" pages of text",preview:t.slice(0,600)}}},
+{g:"Finish",id:"compress",n:"Compress PDF",d:"Make a PDF smaller so it is easier to send.",inp:"pdf",
+ opts:[{k:"l",l:"Strength",t:"select",v:"mid",c:[["tidy","Tidy only (text stays selectable)"],["light","Light"],["mid","Balanced"],["hard","Strong"]],h:"Light, Balanced and Strong turn pages into pictures. Text will look the same but can no longer be selected or searched."}],
+ run:async(fs,o,p)=>{const lv={light:[1.6,.78],mid:[1.25,.62],hard:[.95,.45]}[o.l];const d=lv?await rebuild(fs[0],lv[0],lv[1],false,p):await load(fs[0]);const r=await out(d,base(fs[0])+"-small");const pc=Math.round((1-r.blob.size/fs[0].size)*100);r.note=size(fs[0].size)+" to "+size(r.blob.size)+(pc>0?", "+pc+"% smaller":". Not smaller this time, so keep your original or try another strength.");return r}},
+{g:"Finish",id:"gray",n:"Black and white",d:"Remove colour to save ink when printing.",inp:"pdf",
+ opts:[{k:"x",l:"Note",t:"note",h:"Pages become pictures, so text can no longer be selected."}],
+ run:async(fs,o,p)=>out(await rebuild(fs[0],1.6,.8,true,p),base(fs[0])+"-bw")},
+{g:"Finish",id:"numbers",n:"Page numbers",d:"Stamp a number on every page.",inp:"pdf",
+ opts:[{k:"pos",l:"Position",t:"select",v:"bc",c:[["bc","Bottom centre"],["br","Bottom right"],["tr","Top right"]]},{k:"st",l:"Style",t:"select",v:"n",c:[["n","1, 2, 3"],["of","1 / 12"],["pg","Page 1"]]},{k:"from",l:"First number",t:"number",v:1,min:0}],
+ run:async(fs,o)=>{const s=await load(fs[0]),f=await s.embedFont(L().StandardFonts.Helvetica),ps=s.getPages(),n=ps.length;ps.forEach((pg,i)=>{const k=i+(o.from|0),t=o.st==="of"?k+" / "+(n+(o.from|0)-1):o.st==="pg"?"Page "+k:String(k),{width:w,height:h}=pg.getSize(),tw=f.widthOfTextAtSize(t,10);pg.drawText(t,{x:o.pos==="bc"?(w-tw)/2:w-tw-32,y:o.pos==="tr"?h-30:22,size:10,font:f,color:L().rgb(.2,.2,.2)})});return out(s,base(fs[0])+"-numbered")}},
+{g:"Finish",id:"mark",n:"Watermark",d:"Print faint text such as DRAFT across each page.",inp:"pdf",
+ opts:[{k:"t",l:"Text",t:"text",v:"DRAFT"},{k:"o",l:"Strength",t:"select",v:".15",c:[[".08","Very faint"],[".15","Faint"],[".3","Clear"]]}],
+ run:async(fs,o)=>{const txt=(o.t||"").replace(/[^\x20-\x7E\xA0-\xFF]/g,"").trim();if(!txt)throw new Error("Type the watermark text using plain letters and numbers.");const s=await load(fs[0]),f=await s.embedFont(L().StandardFonts.HelveticaBold);s.getPages().forEach(pg=>{const{width:w,height:h}=pg.getSize(),sz=Math.min(140,w*1.15/Math.max(1,f.widthOfTextAtSize(txt,1))),tw=f.widthOfTextAtSize(txt,sz),c=Math.SQRT1_2;pg.drawText(txt,{x:w/2-tw/2*c+sz*.3*c,y:h/2-tw/2*c-sz*.3*c,size:sz,font:f,rotate:L().degrees(45),color:L().rgb(.45,.45,.45),opacity:+o.o})});return out(s,base(fs[0])+"-watermarked")}},
+{g:"Finish",id:"flatten",n:"Flatten form",d:"Lock in filled form boxes so they cannot be edited.",inp:"pdf",
+ run:async(fs)=>{const s=await load(fs[0]),form=s.getForm(),c=form.getFields().length;if(!c)throw new Error("This PDF has no form boxes to flatten.");form.flatten();return out(s,base(fs[0])+"-flat",c+" form boxes locked in")}},
+{g:"Finish",id:"meta",n:"Document details",d:"Set or wipe the hidden title and author.",inp:"pdf",
+ opts:[{k:"title",l:"Title",t:"text",v:""},{k:"author",l:"Author",t:"text",v:"",h:"Empty boxes are wiped from the file, which is handy before sharing."}],
+ run:async(fs,o)=>{const s=await load(fs[0]);s.setTitle(o.title||"");s.setAuthor(o.author||"");s.setSubject("");s.setKeywords([]);s.setProducer("");s.setCreator("");return out(s,base(fs[0])+"-details")}}
+];
+
+// ---------- home ----------
+let carry=null;
+$("count").textContent=T.length+" tools · everything runs on this device";
+function home(){
+  const q=$("search").value.trim().toLowerCase(),box=$("groups");box.textContent="";
+  const hit=T.filter(t=>!q||(t.n+" "+t.d+" "+t.g).toLowerCase().includes(q));
+  [...new Set(hit.map(t=>t.g))].forEach(g=>box.append(el("section",{class:"group"},el("h2",{text:g}),el("div",{class:"grid"},hit.filter(t=>t.g===g).map(t=>el("button",{class:"tool",onclick:()=>open(t)},el("b",{text:t.n}),el("span",{text:t.d})))))));
+  if(!hit.length)box.append(el("p",{class:"muted",text:'No tool matches "'+q+'". Try merge, split, rotate or compress.'}));
+  const c=$("carry");c.hidden=!carry;c.textContent="";if(carry)c.append(el("span",{text:"Ready to reuse: "+carry.name}),el("button",{class:"btn",onclick:()=>{carry=null;home()},text:"Clear"}));
+}
+$("search").oninput=home;
+
+// ---------- one tool ----------
+function open(t){
+  const sh=$("sheet");let files=[],busy=false;const o={};(t.opts||[]).forEach(x=>o[x.k]=x.v!=null?x.v:"");
+  if(carry&&t.inp!=="images")files=[carry];
+  $("home").hidden=true;$("top").hidden=true;sh.hidden=false;window.scrollTo(0,0);
+  const multi=t.inp!=="pdf",max=t.max||(multi?99:1),accept=t.inp==="images"?"image/*":"application/pdf,.pdf";
+  const list=el("ul",{class:"files"}),err=el("p",{class:"err",role:"alert",hidden:true}),res=el("div",{}),prog=el("div",{class:"prog",hidden:true},el("i",{})),
+    go=el("button",{class:"btn primary",onclick:run,text:t.n}),inp=el("input",{type:"file",id:"fileIn",accept,multiple:multi&&max>1,hidden:true});
+  inp.onchange=()=>{const add=[...inp.files];files=multi?files.concat(add).slice(0,max):add.slice(0,1);inp.value="";draw()};
+  function draw(){
+    list.textContent="";files.forEach((f,i)=>list.append(el("li",{},el("span",{text:f.name+" · "+size(f.size)}),el("div",{class:"ctl"},
+      multi&&i>0?el("button",{"aria-label":"Move up",onclick:()=>{[files[i-1],files[i]]=[files[i],files[i-1]];draw()},text:"↑"}):null,
+      multi&&i<files.length-1?el("button",{"aria-label":"Move down",onclick:()=>{[files[i+1],files[i]]=[files[i],files[i+1]];draw()},text:"↓"}):null,
+      el("button",{"aria-label":"Remove "+f.name,onclick:()=>{files.splice(i,1);draw()},text:"✕"})))));
+    go.disabled=busy||files.length<(t.min||1);
+  }
+  async function run(){
+    err.hidden=true;res.textContent="";busy=true;draw();prog.hidden=false;prog.firstChild.style.width="4%";go.textContent="Working…";
+    try{
+      const r=await t.run(files,o,p=>prog.firstChild.style.width=Math.max(4,Math.min(100,p*100))+"%");
+      const f=new File([r.blob],r.name,{type:r.blob.type});
+      res.append(el("div",{class:"card result"},el("h3",{text:r.name}),el("p",{class:"muted small mono",style:"margin:0",text:size(r.blob.size)+" · "+r.note}),
+        r.preview?el("p",{class:"small mono",style:"margin:0;white-space:pre-wrap;max-height:160px;overflow:auto",text:r.preview}):null,
+        el("div",{class:"row"},el("button",{class:"btn primary",onclick:()=>save(r.name,r.blob),text:"Save file"}),
+          /\.pdf$/.test(r.name)?el("button",{class:"btn",onclick:()=>{carry=f;close()},text:"Use in another tool"}):null)));
+      res.scrollIntoView({block:"nearest"});
+    }catch(e){err.textContent=e&&e.message?e.message:"Something went wrong with this file.";err.hidden=false}
+    busy=false;prog.hidden=true;go.textContent=t.n;draw();
+  }
+  function close(){sh.hidden=true;sh.textContent="";$("home").hidden=false;$("top").hidden=false;home()}
+  const fields=(t.opts||[]).map(x=>{
+    if(x.t==="note")return el("p",{class:"muted small",style:"margin:0",text:x.h});
+    const id="opt_"+t.id+"_"+x.k;let c;
+    if(x.t==="select"){c=el("select",{id},x.c.map(([v,l])=>el("option",{value:v,selected:v===x.v,text:l})))}
+    else c=el("input",{id,type:x.t==="number"?"number":"text",inputmode:x.t==="number"?"numeric":x.t==="range"?"text":null,value:x.v!=null?x.v:"",min:x.min,placeholder:x.ph,class:x.t==="range"?"mono":null,autocomplete:"off"});
+    c.oninput=c.onchange=()=>{o[x.k]=x.t==="number"?+c.value:c.value};
+    return el("label",{class:"field",for:id},x.l,c,x.h?el("small",{text:x.h}):x.t==="range"&&x.k==="r"&&!x.ph.startsWith("Leave")?el("small",{text:"Separate pages with commas. Use a dash for a range. 8- means page 8 to the end."}):null);
+  });
+  sh.append(el("button",{class:"back",onclick:close,text:"← All tools"}),
+    el("div",{},el("h1",{style:"font-size:28px;font-stretch:112%;font-weight:800",text:t.n}),el("p",{class:"muted",style:"margin:6px 0 0",text:t.d})),
+    el("div",{class:"card"},el("label",{class:"btn",for:"fileIn",style:"display:inline-flex;align-items:center;align-self:flex-start"},t.inp==="images"?"Take or choose photos":multi?"Choose PDFs":"Choose a PDF"),inp,
+      t.min>1?el("p",{class:"muted small",style:"margin:0",text:t.max===2?"Pick exactly two PDFs. The first one leads.":"Pick two or more. Use the arrows to set the order."}):null,list),
+    fields.length?el("div",{class:"card"},fields):null,go,prog,err,res);
+  draw();
+}
+home();
+})();
+</script>
+</body>
+</html>

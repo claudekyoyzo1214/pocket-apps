@@ -1,0 +1,7 @@
+{"rev":0,"items":[
+{"id":"ex1","example":true,"type":"anime","title":"Harbor of Paper Lanterns","status":"current","season":2,"done":14,"total":24,"rating":8.4,"notes":"","fav":true,"updated":5},
+{"id":"ex2","example":true,"type":"series","title":"Salt and Static","status":"current","season":1,"done":3,"total":8,"rating":0,"notes":"","fav":false,"updated":4},
+{"id":"ex3","example":true,"type":"manga","title":"Inkfall","status":"paused","season":0,"done":41,"total":112,"rating":7.1,"notes":"","fav":false,"updated":3},
+{"id":"ex4","example":true,"type":"movie","title":"The Long Way to Marrow Creek","status":"done","season":0,"done":0,"total":0,"rating":9.2,"notes":"","fav":true,"updated":2},
+{"id":"ex5","example":true,"type":"audiobook","title":"A Field Guide to Quiet","status":"planned","season":0,"done":0,"total":18,"rating":0,"notes":"","fav":false,"updated":1}
+]}

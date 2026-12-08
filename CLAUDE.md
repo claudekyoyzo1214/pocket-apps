@@ -1,0 +1,19 @@
+# Pocket apps
+
+Four standalone web apps served by GitHub Pages from the `gh-pages` branch (kept identical to `main`):
+https://claudekyoyzo1214.github.io/pocket-apps/
+
+- `featherweight/` video shrinker, `paperclip/` PDF toolkit, `nightjar/` music player, `longlist/` media tracker.
+- Each app is one self-contained `index.html` plus `manifest.webmanifest`, `sw.js` and icons, installed on iPhone with Safari > Share > Add to Home Screen.
+
+## How to change an app
+
+1. Edit the source in `src/apps/<app>/index.html` (Longlist: edit `src/apps/longlist/src/*` then run `node src/apps/longlist/build.js`).
+2. Run `node src/build.js`. It writes the published folders at the repo root, adding the home-screen tags, a `window.claude` shim for saving files, and the service worker.
+3. Commit, then push to both branches: `git push origin main && git push origin main:gh-pages`.
+
+## Rules the owner asked for
+
+- Everything stays on the user's own device. No accounts, no ads, no shared data between people.
+- Nightjar's online features (`window.STANDALONE`) use the iTunes Search API over JSONP for the catalogue and 30-second previews, and the Audius API for free full songs. Do not add sources that strip ads from or scrape other streaming services.
+- When the service worker logic changes, bump the cache name `C` in `src/build.js`.
