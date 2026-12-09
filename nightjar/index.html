@@ -115,6 +115,7 @@ nav button[aria-current="page"]{color:var(--ink)}
 .sres{display:flex;flex-direction:column;gap:18px}
 .view.now.in{animation:up .26s ease-out}
 @keyframes up{from{transform:translateY(38%);opacity:0}to{transform:none;opacity:1}}
+.sycode{font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;user-select:all;-webkit-user-select:all}
 .keyrow{display:flex;gap:8px}
 .keyrow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
 </style>
@@ -184,7 +185,12 @@ const skin=()=>{if(prefs.skin==="ember")document.documentElement.removeAttribute
 let db=null,stored=true;
 const idb=()=>new Promise(ok=>{try{const r=indexedDB.open("nightjar",1);r.onupgradeneeded=()=>r.result.createObjectStore("tracks",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch(e){ok(null)}});
 const tx=(mode,fn)=>new Promise(ok=>{if(!db)return ok(null);try{const t=db.transaction("tracks",mode),r=fn(t.objectStore("tracks"));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>{stored=false;ok(null)}}catch(e){stored=false;ok(null)}});
-const put=t=>{if(t.demo)return;const{art,...rec}=t;if(!t.online)delete rec.url;return tx("readwrite",s=>s.put(rec))};
+// Sharing saved songs between the owner's devices: see "sharing between devices" further down.
+const SY="https://nightjar-sync-default-rtdb.firebaseio.com/lib/",syOk=c=>typeof c==="string"&&/^[a-z0-9]{12}$/.test(c);
+let syCode=ONLINE?ls.get("nightjar.sync",""):"",syGone=ls.get("nightjar.gone",{}),syT=null,syBusy=false,syAgain=false,syRev=0,syErr=false,syReady=false;
+if(!syGone||typeof syGone!=="object"||Array.isArray(syGone))syGone={};
+// quiet=true when the change came from another device, so it is not sent straight back.
+const put=(t,quiet)=>{if(t.demo)return;if(t.online&&!quiet){t.m=Date.now();if(syGone[t.id]){delete syGone[t.id];ls.set("nightjar.gone",syGone)}syLater()}const{art,...rec}=t;if(!t.online)delete rec.url;return tx("readwrite",s=>s.put(rec))};
 
 // ---------- tracks ----------
 let tracks=[],queue=[],qi=-1,openRow=null,lrcFor=null,sleepT=null,sleepMin=0;
@@ -412,6 +418,71 @@ function ytBox(){
     on?(mine?el("button",{class:"btn",style:"align-self:flex-start",onclick:()=>{ls.set("nightjar.ytkey","");ytNote="";render();toast("Key removed.")},text:"Remove my key"}):null):el("div",{class:"keyrow"},inp,el("button",{class:"btn primary",onclick:save,text:"Save"})));
 }
 
+// ---------- sharing between devices (home-screen version only) ----------
+// The owner asked for songs saved on one device to show up on their others. The list of saved catalogue songs
+// (never music files) is kept in the owner's own free Firebase database under a 12-character code made on the first
+// device. Any device given that code reads and writes the same list. Each song carries the time it last changed (m)
+// and the newest change wins; a removed song leaves a marker ({x:1,m}) so it is removed everywhere.
+const syId=id=>/^[\w-]{1,60}$/.test(id);
+const syNew=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";return[...crypto.getRandomValues(new Uint8Array(12))].map(x=>a[x%a.length]).join("")};
+const syRec=t=>{const o={m:t.m||t.added||1,src:t.src==="full"?"full":"preview",title:t.title,artist:t.artist,album:t.album||"",dur:+t.dur||0,len:+t.len||0,url:t.url,artUrl:t.artUrl||"",link:t.link||"",artistId:+t.artistId||0,albumId:+t.albumId||0,no:+t.no||0,disc:+t.disc||1,fav:!!t.fav,added:+t.added||0};
+  if(t.lrc&&t.lrc.length<20000)o.lrc=t.lrc;if(ytCache[t.id])o.yt=ytCache[t.id];return o};
+function syLater(){if(!syOk(syCode))return;clearTimeout(syT);syT=setTimeout(sync,1500)}
+async function sync(){
+  if(!syReady||!syOk(syCode)||navigator.onLine===false)return;
+  if(syBusy){syAgain=true;return}syBusy=true;syAgain=false;const code=syCode;
+  try{
+    const r=await fetch(SY+code+".json",{cache:"no-store"});if(!r.ok)throw 0;
+    const R=await r.json()||{},rt=R.t&&typeof R.t==="object"?R.t:{},body={};let ch=false,ytCh=false;
+    if(code!==syCode)return;
+    for(const id in rt){ // what the other devices changed
+      const x=rt[id];if(!x||typeof x!=="object"||!syId(id))continue;
+      const m=+x.m||0,loc=tracks.find(t=>t.id===id),lm=loc?(loc.m||loc.added||1):(syGone[id]||0);if(m<=lm)continue;
+      if(x.x){if(loc){tracks=tracks.filter(t=>t.id!==id);loc.fav=false;found.set(id,loc);await tx("readwrite",s=>s.delete(id));if(!cur())qi=-1}syGone[id]=m;ch=true}
+      else if(https(x.url)){
+        const t=loc||found.get(id)||{id,cover:null,lrc:""};
+        Object.assign(t,{online:true,src:x.src==="full"?"full":"preview",title:String(x.title||"Untitled"),artist:String(x.artist||"Unknown artist"),album:String(x.album||""),dur:+x.dur||0,len:+x.len||0,url:x.url,artUrl:https(x.artUrl)?x.artUrl:"",link:https(x.link)?x.link:"",artistId:+x.artistId||0,albumId:+x.albumId||0,no:+x.no||0,disc:+x.disc||1,fav:!!x.fav,added:+x.added||m,lrc:typeof x.lrc==="string"?x.lrc:"",m});
+        delete t.art;if(!loc){tracks=tracks.filter(y=>!y.demo);tracks.push(t)}delete syGone[id];await put(t,true);ch=true;
+        if(!ytCache[id]&&typeof x.yt==="string"&&/^(w:)?[\w,-]{11,60}$/.test(x.yt)){ytCache[id]=x.yt;ytCh=true}
+      }
+    }
+    for(const t of tracks){ // what this device changed
+      if(!t.online||t.demo||!syId(t.id)||!https(t.url))continue;const x=rt[t.id],lm=t.m||t.added||1;
+      if(!x||(+x.m||0)<lm||(!x.x&&!x.yt&&ytCache[t.id]&&(+x.m||0)===lm))body["t/"+t.id]=syRec(t)}
+    for(const id in syGone){const x=rt[id];if(syId(id)&&!tracks.some(t=>t.id===id)&&(!x||(+x.m||0)<syGone[id]))body["t/"+id]={x:1,m:syGone[id]}}
+    // The YouTube key is never sent: it stays on each device and is pasted there by hand.
+    if(Object.keys(body).length||!R.rev){body.rev=Date.now();const w=await fetch(SY+code+".json?x-http-method-override=PATCH",{method:"POST",body:JSON.stringify(body)});if(!w.ok)throw 0;syRev=body.rev}else syRev=R.rev;
+    syErr=false;
+    if(ch){ls.set("nightjar.gone",syGone);if(ytCh)ls.set("nightjar.yt",ytCache);const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&view().v!=="search"))sPaint()}
+  }catch(e){syErr=true}
+  finally{syBusy=false;if(syAgain)syLater()}
+}
+if(ONLINE){
+  setInterval(async()=>{if(!syOk(syCode)||document.hidden||syBusy||navigator.onLine===false)return;try{const r=await fetch(SY+syCode+"/rev.json",{cache:"no-store"});if(r.ok&&(await r.json())!==syRev)sync()}catch(e){}},30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});addEventListener("online",()=>sync());
+}
+function syBox(){
+  const head=el("b",{text:"Share between devices"});
+  if(syOk(syCode)){const show=syCode.replace(/(.{4})(?=.)/g,"$1-");
+    return el("div",{class:"box"},head,
+      el("p",{class:"muted small",style:"margin:0",text:"Sharing is on. Songs you save here show up on your other devices, and theirs show up here. To add a device, open Nightjar on it, go to Settings and type this code:"}),
+      el("div",{class:"sycode",text:show}),
+      el("p",{class:"muted small",style:"margin:0",text:"Keep the code to yourself. Music files you added yourself stay on the device you added them on."+(syErr?" The shared list could not be reached just now. Nightjar will try again.":"")}),
+      el("div",{class:"acts"},el("button",{class:"btn",onclick:()=>{try{navigator.clipboard.writeText(show).then(()=>toast("Code copied"),()=>toast("Could not copy. Type it by hand."))}catch(e){toast("Could not copy. Type it by hand.")}},text:"Copy code"}),
+        el("button",{class:"btn",onclick:()=>{syCode="";ls.set("nightjar.sync","");render();toast("Sharing is off on this device.")},text:"Turn off here"})));
+  }
+  const inp=el("input",{id:"syIn",type:"text",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder:"Code from your other device","aria-label":"Sharing code"});
+  const join=async()=>{const c=inp.value.toLowerCase().replace(/[^a-z0-9]/g,"");if(!syOk(c)){toast("The code is 12 letters and numbers. Check it and try again.");return}
+    try{const r=await fetch(SY+c+"/rev.json",{cache:"no-store"});if(!r.ok)throw 0;if(!(await r.json())){toast("That code is not in use. Check it and try again.");return}
+      syCode=c;ls.set("nightjar.sync",c);render();toast("Sharing is on. Your songs are on their way.");sync()}
+    catch(e){toast(navigator.onLine===false?"You are offline. Connect to the internet and try again.":"The shared list could not be reached. Try again in a moment.")}};
+  return el("div",{class:"box"},head,
+    el("p",{class:"muted small",style:"margin:0",text:"See the songs you save on all your devices. Turn it on here, then type the code it gives you on your other devices."}),
+    el("button",{class:"btn primary",style:"align-self:flex-start",onclick:()=>{syCode=syNew();ls.set("nightjar.sync",syCode);render();toast("Sharing is on.");sync()},text:"Turn on sharing"}),
+    el("p",{class:"muted small",style:"margin:0",text:"Already turned it on somewhere else? Type that code here:"}),
+    el("div",{class:"keyrow"},inp,el("button",{class:"btn",onclick:join,text:"Connect"})));
+}
+
 // ---------- playback ----------
 let recent=ls.get("nightjar.recent",[]);
 function remember(t){if(t.demo)return;const{art,cover,blob,...m}=t;recent=[t.online?m:{id:t.id},...recent.filter(r=>r.id!==t.id)].slice(0,24);ls.set("nightjar.recent",recent)}
@@ -499,7 +570,7 @@ function row(t,list,o){
     ONLINE&&t.artistId?el("button",{onclick:()=>openPage("artist",t.artistId),text:"Go to artist"}):null,
     ONLINE&&t.albumId?el("button",{onclick:()=>openPage("album",t.albumId),text:"Go to album"}):null,
     inLib(t)?el("button",{onclick:()=>{lrcFor=t.id;go("lyrics")},text:t.lrc?"Edit lyrics":"Add lyrics"}):null,
-    inLib(t)&&!t.demo?el("button",{onclick:async()=>{tracks=tracks.filter(x=>x.id!==t.id);t.fav=false;if(t.online)found.set(t.id,t);else queue=queue.filter(x=>x!==t.id);await tx("readwrite",s=>s.delete(t.id));if(!tracks.length&&!ONLINE)tracks=[demo()];if(!cur()){ytStop();audio.pause();audio.removeAttribute("src");qi=-1}openRow=null;render()},text:"Remove from library"}):null));
+    inLib(t)&&!t.demo?el("button",{onclick:async()=>{tracks=tracks.filter(x=>x.id!==t.id);t.fav=false;if(t.online)found.set(t.id,t);else queue=queue.filter(x=>x!==t.id);await tx("readwrite",s=>s.delete(t.id));if(t.online){syGone[t.id]=Date.now();ls.set("nightjar.gone",syGone);syLater()}if(!tracks.length&&!ONLINE)tracks=[demo()];if(!cur()){ytStop();audio.pause();audio.removeAttribute("src");qi=-1}openRow=null;render()},text:"Remove from library"}):null));
   return li;
 }
 const songCard=(t,list)=>el("button",{class:"cardb","aria-label":"Play "+t.title+" by "+t.artist,onclick:()=>playFrom(list,t.id)},el("img",{alt:"",loading:"lazy",src:sleeve(t)}),el("b",{text:t.title}),el("span",{text:t.artist}));
@@ -630,8 +701,8 @@ function draw(){
     v.append(el("div",{class:"head"},backBtn(),el("span",{class:"muted small",text:"Settings"}),el("span",{style:"width:40px"})),el("section",{class:"sec"},el("h2",{text:"Theme"}),
       el("div",{class:"skins"},SKINS.map(([k,l,bg,ac])=>el("button",{class:"skin","aria-pressed":prefs.skin===k,onclick:()=>{prefs.skin=k;keep();skin();render()}},el("i",{style:"background:linear-gradient(135deg,"+bg+" 55%,"+ac+" 55%)"}),l)))),
       el("div",{class:"box"},el("label",{for:"sleep",style:"font-weight:700"},"Sleep timer"),el("select",{id:"sleep",onchange:e=>{sleepMin=+e.target.value;clearTimeout(sleepT);if(sleepMin){sleepT=setTimeout(()=>{P.pause();sleepMin=0;toast("Sleep timer stopped the music.")},sleepMin*6e4);toast("Music stops in "+sleepMin+" minutes")}}},[[0,"Off"],[15,"Stop after 15 minutes"],[30,"Stop after 30 minutes"],[60,"Stop after 1 hour"]].map(([m,l])=>el("option",{value:m,selected:sleepMin===m,text:l})))),
-      ...(ONLINE?[ytBox()]:[]),
-      el("div",{class:"box"},el("b",{text:"About Nightjar"}),el("p",{class:"muted small",style:"margin:0",text:"No ads and no account. Your library stays on this device. "+tracks.filter(t=>!t.demo).length+" songs saved."})));
+      ...(ONLINE?[ytBox(),syBox()]:[]),
+      el("div",{class:"box"},el("b",{text:"About Nightjar"}),el("p",{class:"muted small",style:"margin:0",text:"No ads and no account. "+(syOk(syCode)?"Your saved songs are shared between your own devices with your code. Music files stay on this device. ":"Your library stays on this device. ")+tracks.filter(t=>!t.demo).length+" songs saved."})));
   }
 }
 
@@ -640,6 +711,7 @@ function draw(){
   if(!ONLINE)tracks=[demo()];render();
   db=await idb();const saved=await tx("readonly",s=>s.getAll());
   if(saved&&saved.length){tracks=saved.filter(t=>t.blob||(t.online&&https(t.url)));if(!tracks.length&&!ONLINE)tracks=[demo()];render()}
+  syReady=true;sync();
 })();
 })();
 </script>
