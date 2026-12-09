@@ -169,7 +169,7 @@ const SY="https://nightjar-sync-default-rtdb.firebaseio.com/lib/",syOk=c=>typeof
 let syCode=ONLINE?ls.get("nightjar.sync",""):"",syGone=ls.get("nightjar.gone",{}),syT=null,syBusy=false,syAgain=false,syRev=0,syErr=false,syReady=false;
 if(!syGone||typeof syGone!=="object"||Array.isArray(syGone))syGone={};
 // quiet=true when the change came from another device, so it is not sent straight back.
-const put=(t,quiet)=>{if(t.demo)return;if(t.online&&!quiet){t.m=Date.now();if(syGone[t.id]){delete syGone[t.id];ls.set("nightjar.gone",syGone)}syLater()}const{art,...rec}=t;if(!t.online)delete rec.url;return tx("readwrite",s=>s.put(rec))};
+const put=(t,quiet)=>{if(t.demo)return;if(t.online&&!quiet){t.m=Math.max(Date.now(),(+t.m||0)+1);if(syGone[t.id]){delete syGone[t.id];ls.set("nightjar.gone",syGone)}syLater()}const{art,...rec}=t;if(!t.online)delete rec.url;return tx("readwrite",s=>s.put(rec))};
 
 // ---------- tracks ----------
 let tracks=[],queue=[],qi=-1,openRow=null,lrcFor=null,sleepT=null,sleepMin=0;
@@ -198,14 +198,16 @@ async function tags(file){
 }
 const duration=url=>new Promise(ok=>{const a=new Audio();a.preload="metadata";a.onloadedmetadata=()=>ok(isFinite(a.duration)?a.duration:0);a.onerror=()=>ok(-1);a.src=url;setTimeout(()=>ok(0),6000)});
 async function addFiles(files){
-  let added=0,bad=0;
+  let added=0,bad=0,same=0;
   for(const f of files){
     const url=URL.createObjectURL(f),d=await duration(url);if(d<0){bad++;URL.revokeObjectURL(url);continue}
     const tg=await tags(f),name=f.name.replace(/\.[^.]+$/,""),m=name.match(/^(.+?)\s+-\s+(.+)$/);
     const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:tg.title||(m?m[2]:name),artist:tg.artist||(m?m[1]:"Unknown artist"),album:tg.album||"",dur:d,blob:f,cover:tg.cover||null,lrc:"",fav:false,added:Date.now()+added,url};
+    if(twin(t)){same++;URL.revokeObjectURL(url);continue} // already in the library: never keep the same song twice
     tracks=tracks.filter(x=>!x.demo);tracks.push(t);await put(t);added++;
   }
   if(added)toast(added+(added===1?" song added":" songs added")+(stored&&db?"":" for this visit"));
+  if(same)toast(same===1?"1 song was already in your library, so it was not added again.":same+" songs were already in your library, so they were not added again.");
   if(bad)toast(bad+(bad===1?" file":" files")+" could not be played on this device.");
   render();
 }
@@ -421,10 +423,11 @@ async function sync(){
       else if(https(x.url)){
         const t=loc||found.get(id)||{id,cover:null,lrc:""};
         Object.assign(t,{online:true,src:x.src==="full"?"full":"preview",title:String(x.title||"Untitled"),artist:String(x.artist||"Unknown artist"),album:String(x.album||""),dur:+x.dur||0,len:+x.len||0,url:x.url,artUrl:https(x.artUrl)?x.artUrl:"",link:https(x.link)?x.link:"",artistId:+x.artistId||0,albumId:+x.albumId||0,no:+x.no||0,disc:+x.disc||1,fav:!!x.fav,added:+x.added||m,lrc:typeof x.lrc==="string"?x.lrc:"",m});
-        delete t.art;if(!loc){tracks=tracks.filter(y=>!y.demo);tracks.push(t)}delete syGone[id];await put(t,true);ch=true;
+        delete t.art;keyOf.delete(t);if(!loc){tracks=tracks.filter(y=>!y.demo);tracks.push(t)}delete syGone[id];await put(t,true);ch=true;
         if(!ytCache[id]&&typeof x.yt==="string"&&/^(w:)?[\w,-]{11,60}$/.test(x.yt)){ytCache[id]=x.yt;ytCh=true}
       }
     }
+    if(ch)await dedupe(); // another device may have saved a song this one already has
     for(const t of tracks){ // what this device changed
       if(!t.online||t.demo||!syId(t.id)||!https(t.url))continue;const x=rt[t.id],lm=t.m||t.added||1;
       if(!x||(+x.m||0)<lm||(!x.x&&!x.yt&&ytCache[t.id]&&(+x.m||0)===lm))body["t/"+t.id]=syRec(t)}
@@ -491,7 +494,32 @@ function step(d,auto){
   let n=qi+d;if(n>=queue.length){if(prefs.repeat==="all"||!auto)n=0;else{P.pause();return}}if(n<0)n=queue.length-1;qi=n;start();
 }
 const toggle=()=>{if(!cur())return;P.paused()?P.play():P.pause()};
-function like(t){if(t.demo)return;if(!inLib(t)){t.added=Date.now();tracks=tracks.filter(x=>!x.demo);tracks.push(t);t.fav=true;toast("Added to Liked songs")}else t.fav=!t.fav;put(t);render()}
+// ---------- one entry per song ----------
+// The owner asked that the same song never sits in the library twice. Two entries are the same song when they are
+// the same kind (both catalogue songs, or both the person's own files), have the same artist and title once
+// capitals, accents and punctuation are ignored, and, for files, run within 2 seconds of each other.
+const keyOf=new WeakMap(),sameKey=t=>{let k=keyOf.get(t);if(k==null){k=norm(t.artist)+"|"+norm(t.title);keyOf.set(t,k)}return k};
+const alike=(a,b)=>!a.demo&&!b.demo&&!!a.online===!!b.online&&sameKey(a)===sameKey(b)&&(!!a.online||Math.abs((+a.dur||0)-(+b.dur||0))<=2);
+const twin=t=>tracks.find(x=>x.id===t.id)||tracks.find(x=>alike(x,t))||null; // the saved entry for this song, if any
+const isLiked=t=>{const w=twin(t);return!!(w&&w.fav)};
+// Folds repeats already in the library into one. The entry with the smallest id always wins, so every device
+// that shares the list picks the same one. Returns how many were removed.
+async function dedupe(){
+  const keep=[],drop=[];
+  for(const t of[...tracks].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)){const w=keep.find(x=>alike(x,t));if(w)drop.push([t,w]);else keep.push(t)}
+  for(const[t,w]of drop){
+    let ch=false;if(t.fav&&!w.fav){w.fav=true;ch=true}if(t.lrc&&!w.lrc){w.lrc=t.lrc;ch=true}
+    if(ytCache[t.id]&&!ytCache[w.id]){ytCache[w.id]=ytCache[t.id];ls.set("nightjar.yt",ytCache)}
+    tracks=tracks.filter(x=>x!==t);queue=queue.map(id=>id===t.id?w.id:id);if(t.online){found.set(t.id,t);syGone[t.id]=Date.now()}
+    await tx("readwrite",s=>s.delete(t.id));if(ch)await put(w);
+  }
+  if(drop.length){ls.set("nightjar.gone",syGone);syLater()}
+  return drop.length;
+}
+function like(t){if(t.demo)return;const w=twin(t);
+  if(!w){t.added=Date.now();tracks=tracks.filter(x=>!x.demo);tracks.push(t);t.fav=true;put(t);toast("Added to Liked songs")}
+  else{w.fav=!w.fav;put(w);if(w!==t&&w.fav)toast("This song was already saved. It is in Liked songs now.")}
+  render()}
 audio.onended=()=>step(1,true);
 audio.onerror=()=>{if(audio.src&&cur())toast(cur().online?"This song could not be loaded. Check your connection.":"This song could not be played.")};
 audio.onplay=audio.onpause=()=>paint();
@@ -526,7 +554,7 @@ const ICON={home:'<path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 
 const TABS=[["home","Home"],["search","Search"],["library","Library"]];
 function paint(){
   const t=cur(),v=view().v,m=$("mini");m.hidden=!t||v==="now";m.classList.toggle("vid",ytOn);
-  if(t){const ma=$("miniArt"),sv=sleeve(t);if(ma.dataset.for!==t.id){ma.dataset.for=t.id;delete ma.dataset.fb;ma.src=sv}$("miniTitle").textContent=t.title;$("miniSub").textContent=ytBusy===t.id?"Finding the full song…":t.artist;const f=$("miniFav"),lk=t.fav&&inLib(t);f.textContent=lk?"♥":"♡";f.className="ico"+(lk?" fav":"");f.hidden=!!t.demo}
+  if(t){const ma=$("miniArt"),sv=sleeve(t);if(ma.dataset.for!==t.id){ma.dataset.for=t.id;delete ma.dataset.fb;ma.src=sv}$("miniTitle").textContent=t.title;$("miniSub").textContent=ytBusy===t.id?"Finding the full song…":t.artist;const f=$("miniFav"),lk=isLiked(t);f.textContent=lk?"♥":"♡";f.className="ico"+(lk?" fav":"");f.hidden=!!t.demo}
   $("miniPlay").textContent=P.paused()?"▶":"⏸";const b=$("bigPlay");if(b)b.textContent=P.paused()?"▶":"⏸";
   const nav=$("nav");nav.textContent="";const root=stack[0].v;
   TABS.forEach(([k,l])=>{const bt=el("button",{"aria-current":root===k?"page":null,onclick:()=>tab(k)});bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[k]+"</svg>";bt.append(l);nav.append(bt)});
@@ -536,7 +564,7 @@ $("mini").onclick=e=>{if(!e.target.closest("#miniFav,#miniPlay"))go("now")};$("m
 // ---------- pieces ----------
 const backBtn=()=>el("button",{class:"ico","aria-label":"Back",style:"color:var(--ink);font-size:26px;margin-left:-10px",onclick:back,text:"‹"});
 function row(t,list,o){
-  o=o||{};const on=cur()&&cur().id===t.id,liked=t.fav&&inLib(t),li=el("li",{class:"song"+(on?" on":"")});
+  o=o||{};const on=cur()&&cur().id===t.id,liked=isLiked(t),li=el("li",{class:"song"+(on?" on":"")});
   li.append(el("div",{class:"main"},
     el("button",{class:"play","aria-label":"Play "+t.title,onclick:()=>o.jump!=null?(qi=o.jump,start()):playFrom(list,t.id)},
       o.n?el("span",{class:"n num",text:o.n}):el("span",{}),el("img",{class:"sleeve",width:48,height:48,alt:"",loading:"lazy",src:sleeve(t)}),
@@ -639,7 +667,7 @@ function draw(){
   else if(s.v==="now"){
     const t=cur();v.classList.add("now");if(slide){slide=false;v.classList.add("in")}v.append(el("div",{class:"head",style:"width:100%"},el("button",{class:"ico","aria-label":"Close now playing",style:"color:var(--ink);font-size:24px;margin-left:-10px",onclick:back,text:"⌄"}),el("span",{class:"muted small",text:"Now playing"}),el("button",{class:"ico","aria-label":"Queue",style:"color:var(--ink)",onclick:()=>go("queue"),text:"☰"})));
     if(!t){v.append(el("h2",{text:"Nothing playing"}),el("button",{class:"btn primary",onclick:()=>tab("home"),text:"Go to Home"}));return}
-    const liked=t.fav&&inLib(t);
+    const liked=isLiked(t);
     v.append(ytOn?el("div",{id:"ytSlot",class:"ytslot"}):el("img",{class:"sleeve",alt:"",src:sleeve(t)}),
       el("div",{style:"display:grid;grid-template-columns:1fr auto;gap:8px;width:100%;text-align:left;align-items:center"},el("div",{style:"min-width:0"},el("h2",{text:t.title}),el("p",{class:"muted",style:"margin:4px 0 0",text:t.artist+(t.album?" · "+t.album:"")})),t.demo?null:el("button",{class:"ico"+(liked?" fav":""),"aria-label":liked?"Unlike":"Like","aria-pressed":liked,style:"font-size:24px",onclick:()=>like(t),text:liked?"♥":"♡"})),
       el("div",{class:"seek"},el("input",{id:"seek",type:"range",min:0,max:1000,value:0,"aria-label":"Position in song",oninput:e=>{e.target.dataset.drag=1},onchange:e=>{delete e.target.dataset.drag;const d=P.dur()||(ytOn?t.len:t.dur);if(d)P.seek(e.target.value/1000*d)}}),el("div",{class:"num"},el("span",{id:"tNow",text:"0:00"}),el("span",{id:"tAll",text:mmss(ytOn?t.len:t.dur)}))),
@@ -690,6 +718,7 @@ function draw(){
   if(!ONLINE)tracks=[demo()];render();
   db=await idb();const saved=await tx("readonly",s=>s.getAll());
   if(saved&&saved.length){tracks=saved.filter(t=>t.blob||(t.online&&https(t.url)));if(!tracks.length&&!ONLINE)tracks=[demo()];render()}
+  const n=await dedupe();if(n){render();toast(n===1?"1 repeat song was removed from your library.":n+" repeat songs were removed from your library.")}
   syReady=true;sync();
 })();
 })();
