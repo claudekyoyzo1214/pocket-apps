@@ -217,8 +217,15 @@ function demo(){ // a short tone the app makes itself, so the player works befor
 
 // ---------- the online catalogue (home-screen version only) ----------
 const big=u=>https(u)?u.replace(/\/\d+x\d+bb\./,"/300x300bb."):"";
-function jsonp(url){return new Promise((ok,no)=>{const cb="njcb"+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement("script"),done=()=>{clearTimeout(t);delete window[cb];s.remove()},t=setTimeout(()=>{done();no(new Error("net"))},14000);
+function jsonp1(url){return new Promise((ok,no)=>{const cb="njcb"+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement("script"),done=()=>{clearTimeout(t);delete window[cb];s.remove()},t=setTimeout(()=>{done();no(new Error("net"))},9000);
   window[cb]=j=>{done();ok(j&&j.results||[])};s.onerror=()=>{done();no(new Error("net"))};s.src=url+"&callback="+cb;document.head.append(s)})}
+// Apple's catalogue sometimes fails for several seconds at a time, so each request is tried again (for up to
+// about 25 seconds) before giving up. alive() turns false when the answer is no longer wanted; again() runs once, on the first retry.
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function jsonp(url,alive,again){const t0=Date.now(),gap=[700,1500,3000,5000,7000];
+  for(let i=0;;i++){try{return await jsonp1(url)}catch(e){
+    if(i>=gap.length||Date.now()-t0>25000||navigator.onLine===false||(alive&&!alive()))throw e;
+    if(!i&&again)again();await wait(gap[i]);if(alive&&!alive())throw e}}}
 const IT="https://itunes.apple.com/";
 const toTrack=x=>{const id="p_"+x.trackId;let t=tracks.find(y=>y.id===id)||found.get(id);if(!t){t={id,online:true,src:"preview",title:String(x.trackName||"Untitled"),artist:String(x.artistName||"Unknown artist"),album:String(x.collectionName||""),dur:30,len:Math.round((+x.trackTimeMillis||0)/1000),url:x.previewUrl,artUrl:big(x.artworkUrl100),link:https(x.trackViewUrl)?x.trackViewUrl:"",artistId:+x.artistId||0,albumId:+x.collectionId||0,no:+x.trackNumber||0,disc:+x.discNumber||1,fav:false,added:0,cover:null,lrc:""};found.set(id,t)}return t};
 const toAlbum=x=>({id:+x.collectionId,name:String(x.collectionName||""),artist:String(x.artistName||""),art:big(x.artworkUrl100),year:String(x.releaseDate||"").slice(0,4),count:+x.trackCount||0,artistId:+x.artistId||0});
@@ -244,7 +251,7 @@ const toArtist=x=>({id:+x.artistId,name:String(x.artistName||""),genre:String(x.
 const cat={
   moreArtists:async q=>(await jsonp(IT+"search?media=music&entity=musicArtist&limit=8&term="+encodeURIComponent(q))).filter(x=>x.artistId).map(toArtist),
   moreAlbums:async q=>(await jsonp(IT+"search?media=music&entity=album&limit=40&term="+encodeURIComponent(q))).filter(x=>x.collectionId).map(toAlbum),
-  search:async q=>{const s=rank(await jsonp(IT+"search?media=music&entity=song&limit=200&term="+encodeURIComponent(q)),q).filter(x=>https(x.previewUrl)),A=new Map(),C=new Map();
+  search:async(q,alive,again)=>{const s=rank(await jsonp(IT+"search?media=music&entity=song&limit=200&term="+encodeURIComponent(q),alive,again),q).filter(x=>https(x.previewUrl)),A=new Map(),C=new Map();
     const qa=norm(q),solo=x=>{const n=norm(x.artistName);return n===qa||has(qa,n)||!/,| & | x | feat/i.test(x.artistName||"")}; // a joint credit like "A & B" is not an artist page
     for(const x of s){if(x.artistId&&!A.has(x.artistId)&&solo(x))A.set(x.artistId,toArtist(x));if(x.collectionId&&!C.has(x.collectionId))C.set(x.collectionId,toAlbum(x))}
     return{artists:[...A.values()].slice(0,12),songs:songsOf(s),albums:[...C.values()].slice(0,40)}},
@@ -262,14 +269,14 @@ const sPaint=()=>{const b=$("sres");if(view().v==="search"&&b)fillSearch(b);else
 async function runSearch(q,live){
   clearTimeout(sT);q=(q||"").trim();if(live&&q===S.q&&(S.res||S.busy))return;
   const my=++S.tok,paint=()=>{if(view().v==="search")live?sPaint():render()};
-  S.q=q;S.free=null;S.err="";S.more=60;if(S.tab==="mine")S.tab="songs";
+  S.q=q;S.free=null;S.err="";S.slow=false;S.more=60;if(S.tab==="mine")S.tab="songs";
   if(!q||!ONLINE){S.res=null;S.busy=false;live?sPaint():render();return}
   const key=q.toLowerCase();
   if(sCache.has(key)){S.res=sCache.get(key);S.busy=false}
   else{
     S.busy=true;if(!live)S.res=null;paint();
-    try{const r=await cat.search(q);if(my!==S.tok)return;S.res=r;if(sCache.size>40)sCache.clear();sCache.set(key,r)}
-    catch(e){if(my!==S.tok)return;S.res=null;S.err=navigator.onLine===false?"You are offline. Connect to the internet and try again.":"The search did not answer. Wait a few seconds and try again."}
+    try{const r=await cat.search(q,()=>my===S.tok,()=>{S.slow=true;paint()});if(my!==S.tok)return;S.res=r;if(sCache.size>40)sCache.clear();sCache.set(key,r)}
+    catch(e){if(my!==S.tok)return;S.res=null;S.err=navigator.onLine===false?"You are offline. Connect to the internet and try again.":"The song list is not answering right now. Wait a minute, then tap Search again."}
     S.busy=false;
   }
   paint();extra(S.tab);
@@ -482,7 +489,7 @@ const genreGrid=fn=>el("div",{class:"genres"},GENRES.map(([g,c])=>el("button",{c
 // ---------- screens ----------
 function fillSearch(v){
   v.textContent="";
-  if(S.busy&&!S.res){v.append(el("p",{class:"muted",text:"Searching…"}));return}
+  if(S.busy&&!S.res){v.append(el("p",{class:"muted",text:S.slow?"Still searching. The song list is slow right now, hold on…":"Searching…"}));return}
   if(S.err){v.append(el("p",{role:"alert",style:"font-weight:700",text:S.err}));return}
   if(!S.res){v.append(el("section",{class:"sec"},el("h2",{text:"Browse all"}),genreGrid(runSearch)));return}
   const r=S.res,q=S.q.toLowerCase(),mine=tracks.filter(t=>(t.title+" "+t.artist+" "+t.album).toLowerCase().includes(q));
