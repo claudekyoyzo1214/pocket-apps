@@ -1,0 +1,50 @@
+# Wax: how it looks
+
+Read this before changing anything a person sees in Wax.
+
+## The feeling
+
+A late-night record bar. Near-black, and the colour comes from the music: the cover of whatever is playing
+glows, blurred, behind the whole app and tints the accent. The owner called the first version boring and asked
+for it to "pop", but dislikes flashy pink-and-white. So: bold shapes and big type, rich colour from covers,
+nothing blinking.
+
+## Colour (tokens in the `<style>` block; never write a colour in the script)
+
+| Token | Value | Used for |
+|---|---|---|
+| `--bg`, `--side` | `#0b0d12`, `#080a0e` | the page, the bar's base |
+| `--surface`, `--raise` | `#141821`, `#1d2330` | cards and boxes, the dock |
+| `--ink`, `--muted`, `--faint` | `#f3f1ea`, `#a3a9b8`, `#6a7184` | words |
+| `--accent` | `#ffd23f` sunny yellow, replaced by the cover's colour when "Live colours" is on | play, what is on, the current tab |
+| `--c1`, `--c2`, `--c3` | coral `#ff7a66`, teal `#39d5c1`, iris `#9d8cff` | the shelf tiles only (Liked, Downloads, playlists) |
+
+Four more colour sets (Clay, Moss, Dusk, Paper) swap the same tokens. Check Paper (light) when adding anything.
+
+## Type
+
+- **Syne**, weight 700 to 800, tight tracking, for headings and the song title: big and heavy on purpose.
+- **Figtree** for everything else. Sentence case. No all-capitals labels.
+
+## The showpieces (do not add more)
+
+1. **The turntable** on the player screen: spinning record, cover on the label, tonearm that swings in.
+2. **The record sliding out of its sleeve** on the home screen spotlight.
+3. **The glow**: `#amb` behind the app and `.npamb` behind the player, both the blurred cover.
+4. **Dancing bars** on the row of the song that is playing.
+
+## The bottom bar
+
+On a phone the player and the five places (Home, Search, Free, Library, Settings) sit in one floating rounded
+bar. The player row has previous, play and next. On a wide screen the places go down the left and the player
+floats at the bottom. Settings is a place in the bar, not a gear in the corner.
+
+## Words
+
+Plain and short. A button says what happens ("Download album", "Make playlist"). Empty places say what to do next.
+
+## Do not
+
+- Do not bring back "Share between devices" or the "Where the music comes from" box; the owner asked for both to go.
+- Do not hide or restyle the YouTube player (see the repo's CLAUDE.md).
+- Do not add gradients on text, neon outlines or a second accent on the same screen.
