@@ -47,6 +47,22 @@ The owner compared Wax with Spotify and ZYX on an iPhone and called Wax "very bi
 a 46px tab bar and a slim player row. A new person sees four shortcut tiles on Home, not an explainer box.
 Keep tap targets at 36px or more. Big heavy type stays for the player screen and wide screens only.
 
+## Two formats, one app (owner asked 2026-12-15)
+
+The owner compared the computer page with Spotify and called Wax "so bland"; they want two formats that share content:
+a **computer format** (900px and wider) and a **phone format** (everything narrower, any phone). New content goes into
+both, each in its own shape; never ship a phone layout to computers or the other way round.
+
+Computer home (`viewHome`, the `min-width:900px` block): a wide page (1280px). Top row is the greeting and an
+"What do you want to play?" search pill. Then **the shop window**: one big banner for the featured record (playing, else
+last played, else number one on the chart) with its cover blurred behind it, the record sliding out, a 46px title and a
+Play pill. Then shortcut tiles, then two columns: covers in a six-across grid on the left; on the right "Pick a mood"
+(eight coloured tiles, each mood has its own hue from `HUES`) and "The chart" (top ten, numbered because it is a real
+ranking). The left bar also lists the library and playlists. When nothing plays, the glow uses the featured cover.
+
+Phone home: same pieces, compact. Small banner, two-across tiles, moods as a row of chips, covers in a sideways strip;
+the numbered chart and the search pill are left out because the strip and the Search tab already do those jobs.
+
 ## Words
 
 Plain and short. A button says what happens ("Download album", "Make playlist"). Empty places say what to do next.

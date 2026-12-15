@@ -184,6 +184,15 @@ nav .brand{display:none;align-items:center;gap:9px}nav .brand svg{width:30px;hei
 #dock .in{grid-template-columns:auto 1fr auto auto auto auto;gap:2px}
 #dock .bar{height:3px}
 nav button[aria-current="page"]{color:var(--accent)}
+/* home: the shop window (featured record with its cover washing behind it), moods, the chart */
+.spot{position:relative}.spot>*{position:relative;z-index:1}
+.spot .wash{position:absolute;z-index:0;inset:-30%;width:160%;height:160%;object-fit:cover;filter:blur(46px) saturate(1.7);opacity:.42;pointer-events:none}
+.gobtn,.ask,.navlib,.chart{display:none}
+.moods{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}.moods::-webkit-scrollbar{display:none}
+.mood{flex:none;border-radius:999px;padding:5px 12px 5px 10px;font-weight:700;font-size:12.5px;min-height:32px;background:color-mix(in srgb,var(--h) 20%,var(--surface));display:flex;align-items:center;gap:7px}
+.mood::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--h)}
+.cols{display:flex;flex-direction:column;gap:14px}.mainc{display:flex;flex-direction:column;gap:14px;min-width:0}.sidec{order:-1;min-width:0}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* phones: the player and all five places sit in one floating bar */
 @media (max-width:899px){
   #dock{margin:0 8px;border-radius:22px 22px 0 0;border:1px solid var(--line);border-bottom:0;background:color-mix(in srgb,var(--raise) 82%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 -10px 30px rgba(0,0,0,.35)}
@@ -224,7 +233,39 @@ nav button[aria-current="page"]{color:var(--accent)}
   #dock{margin:0 auto 12px;width:min(720px,calc(100% - 32px))}
   .view{padding-top:22px}
   #veil{align-items:center}.sheet{border-radius:20px}
+  /* computers: a wide page. Shop window on top, covers in a grid, the chart and moods down the right, the library in the left bar */
+  .view{max-width:1280px;padding:22px 30px 40px;gap:26px}
+  .head h1{font-size:38px}.sec>h2{font-size:22px;margin-bottom:12px}
+  .ask{display:flex;align-items:center;gap:10px;width:min(380px,40%);min-height:46px;padding:0 18px;border-radius:999px;background:color-mix(in srgb,var(--surface) 80%,transparent);border:1px solid var(--line);color:var(--muted);font-weight:600}
+  .ask:hover{border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--ink)}
+  .spot{padding:34px 38px;gap:40px;border-radius:30px;min-height:270px;box-shadow:var(--shadow)}
+  .spot .wash{opacity:.6}
+  .sleeve,.sleeve .cv{width:200px;height:200px}.sleeve{margin-right:84px}.sleeve .cv{border-radius:14px}
+  .spot:hover .sleeve .rec{left:44%}
+  .spot .what{gap:6px}.spot .what small{font-size:14px}.spot .what b{font-size:46px;line-height:1.02;letter-spacing:-.035em}.spot .what>span{font-size:17px}
+  .gobtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:14px;background:var(--accent);color:var(--on-accent)!important;font-weight:700;font-size:15px!important;border-radius:999px;padding:11px 20px;box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 35%,transparent)}
+  .tiles{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}.tile{min-height:60px;font-size:14.5px}.tile img,.tile i{width:60px;height:60px}
+  .tile{transition:transform .16s}.tile:hover{transform:translateY(-2px)}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:34px;align-items:start}.mainc{gap:30px}.sidec{order:0;display:flex;flex-direction:column;gap:26px}
+  .mainc .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 16px;overflow:visible;margin:0;padding:0}
+  .shelf .card{width:auto;min-width:0}.shelf .card img{width:100%;height:auto;aspect-ratio:1;border-radius:14px}.shelf .card:nth-child(n+13){display:none}
+  .shelf .card b{font-size:14.5px}.shelf .card span{font-size:13px}
+  .moods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;padding:0;overflow:visible}
+  .mood{border-radius:14px;min-height:58px;padding:0 14px;font-size:15px;justify-content:space-between;flex-direction:row-reverse;background:linear-gradient(120deg,color-mix(in srgb,var(--h) 46%,var(--surface)),color-mix(in srgb,var(--h) 12%,var(--surface)));transition:transform .16s}
+  .mood:hover{transform:translateY(-2px)}.mood::before{width:26px;height:26px;background:radial-gradient(circle,var(--bg) 0 18%,var(--h) 19% 40%,#0b0b0c 41%);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+  .chart{display:block;background:color-mix(in srgb,var(--surface) 78%,transparent);border-radius:22px;padding:18px 12px 10px}.chart>h2{padding:0 8px}
+  .crows{list-style:none;margin:0;padding:0}
+  .crow{display:grid;grid-template-columns:24px 44px 1fr;gap:11px;align-items:center;width:100%;text-align:left;padding:6px 8px;border-radius:12px}.crow:hover{background:var(--raise)}
+  .crow .n{font:800 17px var(--display);color:var(--faint);text-align:center}.crows li:nth-child(-n+3) .n{color:var(--accent)}
+  .crow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--raise)}
+  .crow .t{min-width:0}.crow b,.crow .t span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.crow b{font-weight:600;font-size:14px}.crow .t span{font-size:12.5px;color:var(--muted)}
+  nav{width:236px;overflow-y:auto}
+  .navlib{display:flex;flex-direction:column;gap:2px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+  .navlib small{padding:0 10px 8px;font-weight:700;font-size:12.5px;color:var(--faint)}
+  .view:not(.home){max-width:980px}
 }
+@media (min-width:1280px){.shelf{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -725,28 +766,38 @@ const card=(img,title,sub,fn,round)=>el("button",{class:"card"+(round?" round":"
 const header=(title,right)=>el("div",{class:"head"},el("div",{style:"display:flex;align-items:center;gap:4px;min-width:0"},stack.length>1?el("button",{class:"ico",onclick:back,"aria-label":"Back",style:"margin-left:-10px"},ic("back")):null,el("h1",{text:title})),right||null);
 const hello=()=>{const h=new Date().getHours();return h<5?"Still up":h<12?"Good morning":h<18?"Good afternoon":"Good evening"};
 
+let feat=null;
+const HUES=[262,28,150,196,348,214,44,312];
 function viewHome(v){
   const rec=recents(),liked=tracks.filter(t=>t.fav).length,down=tracks.filter(t=>t.blob&&t.online).length,files=tracks.filter(t=>!t.online).length;
-  const c=cur(),spot=c||rec[0],rest=rec.filter(t=>t!==spot);
-  v.append(el("div",{class:"head"},el("h1",{text:hello()})));
-  if(spot)v.append(el("button",{class:"spot",onclick:()=>c?openNow():playFrom(rec,spot.id),"aria-label":(c?"Open the player: ":"Play ")+spot.title},
+  const c=cur(),top1=ONLINE&&charts&&charts[0],spot=c||rec[0]||top1||null,from=c?null:rec[0]?rec:charts,rest=rec.filter(t=>t!==spot);feat=spot;
+  v.classList.add("home");
+  v.append(el("div",{class:"head"},el("h1",{text:hello()}),
+    ONLINE?el("button",{class:"ask",onclick:()=>{tab("search");const q=$("q");if(q)q.focus()}},ic("search",19),"What do you want to play?"):null));
+  if(spot)v.append(el("button",{class:"spot",onclick:()=>c?openNow():playFrom(from,spot.id),"aria-label":(c?"Open the player: ":"Play ")+spot.title},
+    el("img",{class:"wash",src:sleeve(spot),alt:""}),
     el("span",{class:"sleeve"+(c?" live":"")},el("span",{class:"rec"},el("img",{src:sleeve(spot),alt:""})),el("img",{class:"cv",src:sleeve(spot),alt:""})),
-    el("span",{class:"what"},el("small",{text:c?"Now spinning":"Pick up where you left off"}),el("b",{text:spot.title}),el("span",{text:spot.artist}))));
-  if(rest.length)v.append(el("section",{class:"sec"},el("h2",{text:"Jump back in"}),el("div",{class:"tiles"},rest.slice(0,6).map(t=>el("button",{class:"tile",onclick:()=>playFrom(rec,t.id)},el("img",{src:sleeve(t),alt:"",loading:"lazy"}),el("span",{text:t.title}))))));
+    el("span",{class:"what"},el("small",{text:c?"Now spinning":rec[0]?"Pick up where you left off":"Number one right now"}),el("b",{text:spot.title}),el("span",{text:spot.artist}),
+      el("span",{class:"gobtn"},ic(c?"disc":"play",18),c?"Open the player":"Play it"))));
   const shelf=[["liked","heart","Liked songs",liked,"var(--c1)"],["down","down","Downloads",down,"var(--c2)"],["files","folder","Your files",files,"var(--accent)"]].filter(x=>x[3]);
-  if(shelf.length||lists.length)v.append(el("section",{class:"sec"},el("h2",{text:"Your shelf"}),el("div",{class:"tiles"},
-    shelf.map(([id,i,n,k,h])=>el("button",{class:"tile hue",style:"--h:"+h,onclick:()=>go("list",{id})},el("i",{},ic(i)),el("span",{text:n+" ("+k+")"}))),
-    lists.slice(0,4).map(l=>el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>go("list",{id:l.id})},el("i",{},ic("list")),el("span",{text:l.name}))))));
-  if(!tracks.length&&!rec.length)v.append(el("div",{class:"tiles"},
+  v.append(el("div",{class:"tiles quick"},
     ONLINE?el("button",{class:"tile hue",style:"--h:var(--accent)",onclick:()=>tab("search")},el("i",{},ic("search")),el("span",{text:"Search any song"})):null,
     ONLINE?el("button",{class:"tile hue",style:"--h:var(--c2)",onclick:()=>tab("free")},el("i",{},ic("disc")),el("span",{text:"Free music"})):null,
+    shelf.map(([id,i,n,k,h])=>el("button",{class:"tile hue",style:"--h:"+h,onclick:()=>go("list",{id})},el("i",{},ic(i)),el("span",{text:n+" ("+k+")"}))),
+    lists.slice(0,3).map(l=>el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>go("list",{id:l.id})},el("i",{},ic("list")),el("span",{text:l.name}))),
     el("button",{class:"tile hue",style:"--h:var(--c1)",onclick:()=>$("addFiles").click()},el("i",{},ic("plus")),el("span",{text:"Add your music"})),
-    el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>tab("library")},el("i",{},ic("list")),el("span",{text:"Playlists"}))));
+    lists.length?null:el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>tab("library")},el("i",{},ic("list")),el("span",{text:"Playlists"}))));
+  const main=el("div",{class:"mainc"}),side=el("aside",{class:"sidec"});v.append(el("div",{class:"cols"},main,side));
+  if(rest.length)main.append(el("section",{class:"sec"},el("h2",{text:"Jump back in"}),el("div",{class:"tiles"},rest.slice(0,6).map(t=>el("button",{class:"tile",onclick:()=>playFrom(rec,t.id)},el("img",{src:sleeve(t),alt:"",loading:"lazy"}),el("span",{text:t.title}))))));
   if(ONLINE){
     if(!chartsTried){chartsTried=true;cat.charts().then(c=>{charts=c;if(top().v==="home")render()}).catch(()=>{})}
     needTrend();
-    if(charts&&charts.length)v.append(el("section",{class:"sec"},el("h2",{text:"Top songs right now"}),el("div",{class:"strip"},charts.map(t=>card(sleeve(t),t.title,t.artist,()=>playFrom(charts,t.id))))));
-    if(trend&&trend.length)v.append(el("section",{class:"sec"},el("h2",{text:"Free, full-length, no ads"}),el("p",{class:"muted small hint",text:"Posted by the artists themselves."}),el("div",{class:"strip"},trend.map(t=>card(sleeve(t),t.title,t.artist,()=>playFrom(trend,t.id))))));
+    side.append(el("section",{class:"sec"},el("h2",{text:"Pick a mood"}),el("div",{class:"moods"},MOODS.map((m,i)=>el("button",{class:"mood",style:"--h:hsl("+HUES[i%8]+" 72% 64%)",onclick:()=>{tab("free");loadF(m)},text:m[0].toUpperCase()+m.slice(1)})))));
+    if(charts&&charts.length){
+      main.append(el("section",{class:"sec"},el("h2",{text:"Top songs right now"}),el("div",{class:"strip shelf"},charts.map(t=>card(sleeve(t),t.title,t.artist,()=>playFrom(charts,t.id))))));
+      side.append(el("section",{class:"sec chart"},el("h2",{text:"The chart"}),el("ol",{class:"crows"},charts.slice(0,10).map((t,i)=>el("li",{},el("button",{class:"crow",onclick:()=>playFrom(charts,t.id)},el("span",{class:"n num",text:String(i+1)}),el("img",{src:sleeve(t),alt:"",loading:"lazy"}),el("span",{class:"t"},el("b",{text:t.title}),el("span",{text:t.artist}))))))));
+    }
+    if(trend&&trend.length)main.append(el("section",{class:"sec"},el("h2",{text:"Free, full-length, no ads"}),el("p",{class:"muted small hint",text:"Posted by the artists themselves."}),el("div",{class:"strip shelf"},trend.map(t=>card(sleeve(t),t.title,t.artist,()=>playFrom(trend,t.id))))));
   }
 }
 function needTrend(){if(!trendTried){trendTried=true;cat.trending().then(c=>{trend=c;if(top().v==="home"||top().v==="free")render()}).catch(()=>{})}}
@@ -846,10 +897,14 @@ function viewSettings(v){
 }
 const TABS=[["home","Home","home"],["search","Search","search"],["free","Free","disc"],["library","Library","lib"],["settings","Settings","gear"]];
 function render(){
-  const s=top(),v=$("view");v.replaceChildren();
+  const s=top(),v=$("view");v.replaceChildren();v.className="view";
   ({home:viewHome,search:viewSearch,library:viewLibrary,list:viewList,artist:viewPage,album:viewPage,ia:viewPage,settings:viewSettings,free:viewFree}[s.v]||viewHome)(v,s);
   const root=stack[0].v;
-  $("nav").replaceChildren(el("div",{class:"brand"},svgOf(LOGO),"Wax"),...TABS.map(([k,n,i])=>el("button",{"aria-current":root===k?"page":false,onclick:()=>tab(k)},ic(i),n)));
+  $("nav").replaceChildren(el("div",{class:"brand"},svgOf(LOGO),"Wax"),...TABS.map(([k,n,i])=>el("button",{"aria-current":root===k?"page":false,onclick:()=>tab(k)},ic(i),n)),
+    el("div",{class:"navlib"},el("small",{text:"Your library"}),
+      [["liked","heart","Liked songs"],["down","down","Downloads"],["files","folder","Your files"]].map(([id,i,n])=>el("button",{onclick:()=>{stack=[{v:"library"}];go("list",{id})}},ic(i),n)),
+      lists.slice(0,8).map(l=>el("button",{onclick:()=>{stack=[{v:"library"}];go("list",{id:l.id})}},ic("list"),el("span",{class:"cut",text:l.name}))),
+      el("button",{onclick:()=>newList()},ic("plus"),"New playlist")));
   if(nowUp)renderNow();paint();
 }
 function renderNow(){
@@ -884,7 +939,7 @@ let lastYt=null;
 function paint(){ // the quick parts: play buttons, times, the dock
   const t=cur(),dock=$("dock"),playing=!!t&&!P.paused();document.body.classList.toggle("playing",playing);
   dock.hidden=!t;document.body.classList.toggle("has-dock",!!t);
-  const am=$("amb"),as=t?sleeve(t):"";if(am.dataset.s!==as){am.dataset.s=as;am.style.backgroundImage=as?'url("'+as+'")':"none"}
+  const am=$("amb"),as=t?sleeve(t):feat&&top().v==="home"?sleeve(feat):"";if(am.dataset.s!==as){am.dataset.s=as;am.style.backgroundImage=as?'url("'+as+'")':"none"}
   if(t){
     if(nowUp&&lastYt!==ytOn&&nowTab==="player"){lastYt=ytOn;renderNow();return}lastYt=ytOn;
     dock.classList.toggle("vid",ytOn);const a=$("dockArt"),src=sleeve(t);if(a.getAttribute("src")!==src){delete a.dataset.fb;a.src=src}
