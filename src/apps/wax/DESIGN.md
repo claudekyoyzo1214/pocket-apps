@@ -88,3 +88,7 @@ canvas, Zoom level, Profile, Playback, Equalizer, Shuffle, Storage. The list liv
   cannot work at all (Automix, what others can see), the row says so in words and has no switch.
 - Zoom level changes spacing and sizes through `data-zoom` on the page (dense / spacious); other looks use
   `data-calm`, `data-still`, `data-noglow`.
+
+## Very long playlists (2026-12-15)
+
+An imported playlist can hold thousands of songs. Its page uses the normal song rows, with the search-bar style filter box on top, a small muted count line, and a centred "Show more" button every 200 rows. No new colours or shapes.
