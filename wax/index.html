@@ -919,7 +919,10 @@ async function moveIn(){
   recent=ls.get("wax.recent",[]);if(!Array.isArray(recent))recent=[];
   lists=ls.get("wax.lists",[]);if(!Array.isArray(lists))lists=[];lists=lists.filter(l=>l&&l.id&&Array.isArray(l.ids));
   const rows=await tx("readonly",s=>s.getAll())||[];tracks=rows.filter(r=>r&&r.id&&(r.online?https(r.url):r.blob));
-  await dedupe();render();if(ONLINE)loadCloud();
+  await dedupe();render();
+  // Opening Wax from the owner's own "connect" link (…/wax/#cloud=<address>|<public key>) connects the cloud in one tap.
+  try{const h=decodeURIComponent(location.hash||"");if(h.startsWith("#cloud=")){const[u,k]=h.slice(7).split("|"),n={url:(u||"").replace(/\/+$/,""),key:k||""};history.replaceState(null,"",location.pathname+location.search);if(ONLINE&&cOk(n)){ls.set("wax.cloud",n);toast("Your cloud is connected.")}}}catch(e){}
+  if(ONLINE)loadCloud();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
 })();
