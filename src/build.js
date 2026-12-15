@@ -24,12 +24,12 @@ const icons={};
 for(const k in APPS){const[name,sub,bg,theme,bar]=APPS[k];fs.mkdirSync(S+k,{recursive:true});
   let h=fs.readFileSync(A+k+"/index.html","utf8");
   h=h.replace(/<link rel="artifact-thumbnail"[^>]*>\n?/,"").replace(/<meta name="claude:search"[^>]*>\n?/,"").replace(/<title>[^<]*<\/title>/,"<title>"+name+"</title>");
-  const head=`<link rel="manifest" href="manifest.webmanifest">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="${name}">\n<meta name="apple-mobile-web-app-status-bar-style" content="${bar}">\n<meta name="theme-color" content="${theme}">\n<link rel="apple-touch-icon" href="icon-180.png">\n<link rel="icon" type="image/png" href="icon-192.png">\n<meta name="description" content="${name}: ${sub.toLowerCase()} that runs on your device.">\n`;
+  const head=`<link rel="manifest" href="manifest.webmanifest">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="${name}">\n<meta name="apple-mobile-web-app-status-bar-style" content="${bar}">\n<meta name="theme-color" content="${theme}">\n<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=5">\n<link rel="apple-touch-icon-precomposed" sizes="180x180" href="icon-180.png?v=5">\n<link rel="icon" type="image/png" href="icon-192.png">\n<meta name="description" content="${name}: ${sub.toLowerCase()} that runs on your device.">\n`;
   if(!/<\/head>/.test(h)||!/<body>/.test(h))throw new Error(k);
   h=h.replace("</head>",()=>head+"</head>").replace("<body>",()=>"<body>\n"+SHIM);
   h=h.split("Saved in this browser").join("Saved on this device");
   fs.writeFileSync(S+k+"/index.html",h);fs.writeFileSync(S+k+"/sw.js",SW);
-  fs.writeFileSync(S+k+"/manifest.webmanifest",JSON.stringify({name,short_name:name,description:sub,start_url:"./",scope:"./",display:"standalone",background_color:bg,theme_color:theme,icons:[{src:"icon-192.png",sizes:"192x192",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png",purpose:"any maskable"}]},null,1));
+  fs.writeFileSync(S+k+"/manifest.webmanifest",JSON.stringify({name,short_name:name,description:sub,start_url:"./",scope:"./",display:"standalone",background_color:bg,theme_color:theme,icons:[{src:"icon-192.png",sizes:"192x192",type:"image/png"},{src:"icon-180.png",sizes:"180x180",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png",purpose:"maskable"}]},null,1));
   const m=fs.readFileSync(A+k+"/thumb.html","utf8").match(/<svg[\s\S]*<\/svg>/)[0].replace('rx="27"','rx="0"').replace(/ stroke="#(3b2a24|1a1c3a)" stroke-width="[23]"\/>/,"/>");
   icons[k]=m;
 }
