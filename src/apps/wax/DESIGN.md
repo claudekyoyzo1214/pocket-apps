@@ -39,6 +39,14 @@ On a phone the player and the five places (Home, Search, Free, Library, Settings
 bar. The player row has previous, play and next. On a wide screen the places go down the left and the player
 floats at the bottom. Settings is a place in the bar, not a gear in the corner.
 
+## Phones are compact (owner asked 2026-12-15)
+
+The owner compared Wax with Spotify and ZYX on an iPhone and called Wax "very big and very clustered". Under 600px wide
+(the last `@media (max-width:599px)` block) everything is denser: page heading 21px, section headings 16px, shortcut tiles
+46px tall in two columns, three covers across (104px) with one-line titles, 40px song rows (about twelve on a screen),
+a 46px tab bar and a slim player row. A new person sees four shortcut tiles on Home, not an explainer box.
+Keep tap targets at 36px or more. Big heavy type stays for the player screen and wide screens only.
+
 ## Words
 
 Plain and short. A button says what happens ("Download album", "Make playlist"). Empty places say what to do next.

@@ -192,6 +192,29 @@ nav button[aria-current="page"]{color:var(--accent)}
   nav button{min-height:54px;font-size:11px}
   #dockFav{display:none}
 }
+/* phones, compact: small headings, shortcut tiles, three covers across, slim rows and a slim bar */
+@media (max-width:599px){
+  body{font-size:14px}
+  .view{padding:8px 12px 18px;gap:14px}
+  .head{min-height:34px}.head h1{font-size:21px;font-weight:700;letter-spacing:-.02em}
+  .sec>h2{font-size:16px;margin-bottom:7px}.sec .hint{margin:-4px 0 7px;font-size:12px}
+  .tiles{gap:6px}.tile{min-height:46px;border-radius:8px;font-size:12.5px;gap:8px}.tile img,.tile i{width:46px;height:46px}.tile i svg.i{width:19px;height:19px}
+  .strip{gap:9px;margin:0 -12px;padding:0 12px 4px}.chips{margin:0 -12px;padding:0 12px}
+  .card{width:104px;gap:4px}.card img{width:104px;height:104px;border-radius:8px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+  .card b{font-size:12.5px;-webkit-line-clamp:1}.card span{font-size:11.5px}
+  .grid{grid-template-columns:repeat(3,1fr);gap:12px 9px}
+  .chip{min-height:30px;padding:4px 11px;font-size:12.5px}
+  .searchbar{border-radius:12px}.searchbar input{min-height:40px;padding:8px 0}
+  .song .play{grid-template-columns:40px 1fr;gap:9px;padding:4px 0}.artw,.song .art{width:40px!important;height:40px!important}
+  .song b{font-size:13.5px}.song .sub{font-size:12px}.song .ico{min-width:36px;min-height:36px}.song .ico svg.i{width:19px;height:19px}
+  .btn{min-height:34px;padding:6px 12px;font-size:13px}.box{padding:11px;border-radius:14px;gap:8px}
+  .opt{min-height:42px;padding:9px 9px}.hero img,.hero i{width:96px;height:96px}.hero h1{font-size:20px}
+  .spot{padding:10px;gap:12px;border-radius:16px}.sleeve,.sleeve .cv{width:72px;height:72px}.sleeve{margin-right:28px}.spot .what b{font-size:16px}.spot .what small{font-size:11.5px}
+  #dock{margin:0 6px;border-radius:16px 16px 0 0}#dock .in{padding:5px 4px 5px 6px}#dock b{font-size:13px}#dock .who{font-size:11.5px}
+  .spin{width:36px;height:36px}#ytMini{width:64px;height:36px}#dock .ico{min-width:36px;min-height:36px}
+  nav{margin:0 6px calc(6px + env(safe-area-inset-bottom,0px));border-radius:16px}.has-dock nav{border-radius:0 0 16px 16px}
+  nav button{min-height:46px;font-size:10px;padding:5px 2px 5px;gap:1px}nav button svg.i{width:20px;height:20px}
+}
 @media (min-width:900px){
   #shell{flex-direction:row}
   nav{order:-1;grid-auto-flow:row;grid-auto-columns:auto;align-content:start;gap:2px;width:214px;flex:none;border-top:0;border-right:1px solid var(--line);padding:16px 10px}
@@ -713,9 +736,11 @@ function viewHome(v){
   if(shelf.length||lists.length)v.append(el("section",{class:"sec"},el("h2",{text:"Your shelf"}),el("div",{class:"tiles"},
     shelf.map(([id,i,n,k,h])=>el("button",{class:"tile hue",style:"--h:"+h,onclick:()=>go("list",{id})},el("i",{},ic(i)),el("span",{text:n+" ("+k+")"}))),
     lists.slice(0,4).map(l=>el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>go("list",{id:l.id})},el("i",{},ic("list")),el("span",{text:l.name}))))));
-  if(!tracks.length&&!rec.length)v.append(el("div",{class:"empty"},el("b",{text:"Three ways to fill this place"}),
-    el("span",{class:"muted",text:ONLINE?"Search for any song, browse free music you can keep, or add the music files you already own.":"Add the music files you already own. Searching for songs works in the home-screen version."}),
-    el("div",{class:"acts"},ONLINE?el("button",{class:"btn primary",onclick:()=>tab("search")},ic("search",18),"Search"):null,el("button",{class:"btn",onclick:()=>$("addFiles").click()},ic("plus",18),"Add your music"))));
+  if(!tracks.length&&!rec.length)v.append(el("div",{class:"tiles"},
+    ONLINE?el("button",{class:"tile hue",style:"--h:var(--accent)",onclick:()=>tab("search")},el("i",{},ic("search")),el("span",{text:"Search any song"})):null,
+    ONLINE?el("button",{class:"tile hue",style:"--h:var(--c2)",onclick:()=>tab("free")},el("i",{},ic("disc")),el("span",{text:"Free music"})):null,
+    el("button",{class:"tile hue",style:"--h:var(--c1)",onclick:()=>$("addFiles").click()},el("i",{},ic("plus")),el("span",{text:"Add your music"})),
+    el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>tab("library")},el("i",{},ic("list")),el("span",{text:"Playlists"}))));
   if(ONLINE){
     if(!chartsTried){chartsTried=true;cat.charts().then(c=>{charts=c;if(top().v==="home")render()}).catch(()=>{})}
     needTrend();
