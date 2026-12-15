@@ -488,21 +488,10 @@ const P={
   play:()=>{try{if(ytOn){if(ytP&&ytP.playVideo)ytP.playVideo()}else audio.play().catch(()=>{})}catch(e){}},
   pause:()=>{try{if(ytOn){if(ytP&&ytP.pauseVideo)ytP.pauseVideo()}else audio.pause()}catch(e){}}
 };
-function ytBox(){
-  const on=!!ytKey(),inp=el("input",{id:"ytKeyIn",type:"text",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder:"Paste your YouTube key","aria-label":"YouTube key"});
-  const save=async()=>{const k=inp.value.trim();if(!k){toast("Paste the key first.");return}
-    try{const r=await fetch("https://www.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw",{headers:{"X-Goog-Api-Key":k}});if(!r.ok)throw 0;ls.set("wax.ytkey",k);ytPause=0;ytNote="";toast("Full songs are on.");render()}
-    catch(e){toast(navigator.onLine===false?"You are offline. Connect to the internet and try again.":"That key did not work. Copy it again and try once more.")}};
-  return el("div",{class:"box"},el("b",{text:"Any song, in full"}),
-    el("p",{class:"muted small",text:on?"On. Songs you search play from start to finish in the official YouTube player. Google allows about 100 brand-new songs a day; songs you have played before and many well-known hits do not count.":"Songs you search play as 30-second previews. Add a free YouTube key to play them from start to finish in the official YouTube player."}),
-    ytNote==="quota"?el("p",{class:"small",style:"color:var(--bad)",text:"Today's allowance for brand-new songs is used up. It comes back tomorrow."}):ytNote==="key"?el("p",{class:"small",style:"color:var(--bad)",text:"Your YouTube key is not working. Remove it and paste it again."}):null,
-    on?el("button",{class:"btn",style:"align-self:flex-start",onclick:()=>{ls.set("wax.ytkey","");ytNote="";render();toast("Key removed.")},text:"Remove my key"}):el("div",{class:"keyrow"},inp,el("button",{class:"btn primary",onclick:save,text:"Save"})));
-}
-
 // ---------- your cloud (home-screen version only) ----------
 // The owner's own music, kept in their own online storage (Supabase). The PC tool in the wax-cloud folder converts
-// each song and adds it to the list; here the list is read with the project's public "anon" key, which the owner
-// pastes once in Settings. Each song has a plain .m4a (played with normal range requests, and used for offline
+// each song and adds it to the list; here the list is read with the project's public "anon" key, which reaches the app
+// once through the owner's connect link. Nothing about it is shown: its songs simply turn up in Search. Each song has a plain .m4a (played with normal range requests, and used for offline
 // downloads) and an adaptive stream (HLS) that steps the quality down on a weak signal instead of stopping.
 const LOCAL=location.hostname==="localhost";
 const cUrl=u=>https(u)||(LOCAL&&/^http:\/\/localhost:\d+\//.test(u||""));
@@ -522,18 +511,6 @@ async function loadCloud(){
   render();
 }
 const hlsLib=()=>window.Hls?Promise.resolve():(hlsLoad=hlsLoad||new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";s.onload=ok;s.onerror=()=>{hlsLoad=null;no(new Error("net"))};document.head.append(s)}));
-function cloudBox(){
-  const c=cloudCfg(),a=el("input",{type:"url",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder:"Your cloud's address","aria-label":"Cloud address"}),k=el("input",{type:"text",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder:"Your cloud's key","aria-label":"Cloud key"});
-  const save=async()=>{const n={url:a.value.trim().replace(/\/+$/,""),key:k.value.trim()};if(!cOk(n)){toast("Check the address and the key, then try again.");return}
-    try{const rows=await cloudFetch(n);ls.set("wax.cloud",n);ls.set("wax.cloudlist",rows);cloud=cRows(rows);cloudErr="";toast("Your cloud is connected.");render()}
-    catch(e){toast(navigator.onLine===false?"You are offline. Connect to the internet and try again.":"That did not connect. Check the address and the key.")}};
-  return el("div",{class:"box"},el("b",{text:"Your cloud"}),
-    el("p",{class:"muted small",text:c?"Connected. "+cloud.length+(cloud.length===1?" song":" songs")+" in your cloud. They stream as you listen, and you can download any of them to play without internet.":"Your own music, kept in your own online storage and streamed to this app. Paste the address and key once."}),
-    c&&cloudErr?el("p",{class:"small",style:"color:var(--bad)",text:cloudErr==="offline"?"You are offline, so this is the list from last time. Downloaded songs still play.":"Your cloud could not be reached just now. This is the list from last time."}):null,
-    c?el("div",{class:"acts"},el("button",{class:"btn",onclick:()=>loadCloud().then(()=>toast("Your cloud is up to date.")),text:"Check for new songs"}),el("button",{class:"btn",onclick:()=>{ls.del("wax.cloud");ls.del("wax.cloudlist");cloud=[];render();toast("Disconnected on this device.")},text:"Disconnect"})):
-      [el("div",{class:"keyrow"},a),el("div",{class:"keyrow"},k,el("button",{class:"btn primary",onclick:save,text:"Connect"}))]);
-}
-
 // ---------- playlists (kept on this device) ----------
 let lists=[];
 const keepLists=()=>ls.set("wax.lists",lists);
@@ -693,7 +670,7 @@ function songRow(t,list){
     el("button",{class:"play",onclick:()=>playFrom(list,t.id),"aria-label":"Play "+t.title+" by "+t.artist},
       el("span",{class:"artw"},el("img",{class:"art",src:sleeve(t),width:"44",height:"44",alt:"",loading:"lazy"}),on?el("span",{class:"eq"},el("i"),el("i"),el("i")):null),
       el("span",{style:"min-width:0"},el("b",{text:t.title}),el("span",{class:"sub"},
-        t.dling?el("span",{class:"tag",text:"Downloading…"}):!t.online?el("span",{class:"tag dev",text:"Your file"}):kept?el("span",{class:"tag dev",text:"On device"}):t.src==="full"?el("span",{class:"tag",text:t.free==="cloud"?"Cloud":"Free"}):null,
+        t.dling?el("span",{class:"tag",text:"Downloading…"}):!t.online?el("span",{class:"tag dev",text:"Your file"}):kept?el("span",{class:"tag dev",text:"On device"}):t.src==="full"&&t.free!=="cloud"?el("span",{class:"tag",text:"Free"}):null,
         el("span",{text:t.artist+(t.len||t.dur>31?", "+mmss(t.len||t.dur):"")})))),
     el("button",{class:"ico"+(liked?" on":""),onclick:()=>like(t),"aria-label":liked?"Remove from Liked songs":"Like","aria-pressed":liked},ic(liked?"heartOn":"heart",20)),
     el("button",{class:"ico",onclick:()=>songMenu(t),"aria-label":"More for "+t.title},ic("more",20)));
@@ -711,7 +688,7 @@ function viewHome(v){
     el("span",{class:"sleeve"+(c?" live":"")},el("span",{class:"rec"},el("img",{src:sleeve(spot),alt:""})),el("img",{class:"cv",src:sleeve(spot),alt:""})),
     el("span",{class:"what"},el("small",{text:c?"Now spinning":"Pick up where you left off"}),el("b",{text:spot.title}),el("span",{text:spot.artist}))));
   if(rest.length)v.append(el("section",{class:"sec"},el("h2",{text:"Jump back in"}),el("div",{class:"tiles"},rest.slice(0,6).map(t=>el("button",{class:"tile",onclick:()=>playFrom(rec,t.id)},el("img",{src:sleeve(t),alt:"",loading:"lazy"}),el("span",{text:t.title}))))));
-  const shelf=[["liked","heart","Liked songs",liked,"var(--c1)"],["down","down","Downloads",down,"var(--c2)"],["files","folder","Your files",files,"var(--accent)"],["cloud","disc","Your cloud",cloud.length,"var(--c3)"]].filter(x=>x[3]);
+  const shelf=[["liked","heart","Liked songs",liked,"var(--c1)"],["down","down","Downloads",down,"var(--c2)"],["files","folder","Your files",files,"var(--accent)"]].filter(x=>x[3]);
   if(shelf.length||lists.length)v.append(el("section",{class:"sec"},el("h2",{text:"Your shelf"}),el("div",{class:"tiles"},
     shelf.map(([id,i,n,k,h])=>el("button",{class:"tile hue",style:"--h:"+h,onclick:()=>go("list",{id})},el("i",{},ic(i)),el("span",{text:n+" ("+k+")"}))),
     lists.slice(0,4).map(l=>el("button",{class:"tile hue",style:"--h:var(--c3)",onclick:()=>go("list",{id:l.id})},el("i",{},ic("list")),el("span",{text:l.name}))))));
@@ -752,11 +729,14 @@ function fillSearch(b){
     if(S.free&&S.free.length)b.append(el("section",{class:"sec"},el("h2",{text:"Free songs"}),songList(S.free,S.more)));
     if(S.freeAlbums&&S.freeAlbums.length)b.append(el("section",{class:"sec"},el("h2",{text:"Free albums you can keep"}),el("p",{class:"muted small hint",text:"Shared by their labels and bands through the Internet Archive."}),el("div",{class:"grid"},S.freeAlbums.map(a=>card(a.art,a.name,a.artist,()=>openPage("ia",a.id))))));
     if(S.free&&S.freeAlbums&&!S.free.length&&!S.freeAlbums.length)b.append(el("p",{class:"muted",style:"margin:0",text:"No free music matches that. Try a style, like jazz or lofi."}));return}
+  const key=t=>norm(t.artist)+"|"+(bare(t.title)||norm(t.title)),cm=cloud.filter(t=>norm(t.title+" "+t.artist+" "+(t.album||"")).includes(nq));
+  if(S.tab==="songs"&&cm.length&&(!S.res||S.err)){b.append(songList(cm));if(S.busy)b.append(el("p",{class:"muted",style:"margin:0",text:"Searching for more…"}));return}
   if(S.busy&&!S.res){b.append(el("p",{class:"muted",style:"margin:0",text:S.slow?"The song list is slow to answer. Still trying…":"Searching…"}));return}
   if(S.err){b.append(el("div",{class:"empty"},el("span",{text:S.err}),el("button",{class:"btn",onclick:()=>runSearch(S.q),text:"Search again"})));return}
   const r=S.res;if(!r)return;
-  if(S.tab==="songs"){if(!r.songs.length){b.append(el("p",{class:"muted",style:"margin:0",text:"No songs match that. Check the spelling, or try the Free tab."}));return}
-    b.append(songList(r.songs,S.more));if(r.songs.length>S.more)b.append(el("button",{class:"btn",style:"align-self:center",onclick:()=>{S.more+=60;sPaint()},text:"Show more"}))}
+  if(S.tab==="songs"){const ck=new Set(cm.map(key)),all=[...cm,...r.songs.filter(t=>!ck.has(key(t)))];
+    if(!all.length){b.append(el("p",{class:"muted",style:"margin:0",text:"No songs match that. Check the spelling, or try the Free tab."}));return}
+    b.append(songList(all,S.more));if(all.length>S.more)b.append(el("button",{class:"btn",style:"align-self:center",onclick:()=>{S.more+=60;sPaint()},text:"Show more"}))}
   if(S.tab==="artists")b.append(r.artists.length?el("div",{class:"grid"},r.artists.map(a=>card(BLANK,a.name,a.genre,()=>openPage("artist",a.id),true))):el("p",{class:"muted",style:"margin:0",text:"No artists match that."}));
   if(S.tab==="albums")b.append(r.albums.length?el("div",{class:"grid"},r.albums.map(a=>card(a.art,a.name,a.artist+(a.year?", "+a.year:""),()=>openPage("album",a.id)))):el("p",{class:"muted",style:"margin:0",text:"No albums match that."}));
 }
@@ -771,7 +751,7 @@ function viewLibrary(v){
   const n=f=>libList(f).length;
   v.append(header("Library"),
     el("div",{class:"box",style:"gap:2px;padding:6px"},
-      [["liked","heart","Liked songs"],["down","down","Downloads"],["files","folder","Your files"],...(cloudCfg()?[["cloud","disc","Your cloud"]]:[]),["all","lib","Everything you saved"]].map(([id,i,name])=>el("button",{class:"opt",onclick:()=>go("list",{id})},ic(i),el("span",{style:"flex:1"},name),el("span",{class:"muted num",text:String(id==="cloud"?cloud.length:n(id==="all"?"":id))})))),
+      [["liked","heart","Liked songs"],["down","down","Downloads"],["files","folder","Your files"],["all","lib","Everything you saved"]].map(([id,i,name])=>el("button",{class:"opt",onclick:()=>go("list",{id})},ic(i),el("span",{style:"flex:1"},name),el("span",{class:"muted num",text:String(n(id==="all"?"":id))})))),
     el("section",{class:"sec"},el("div",{class:"head",style:"margin-bottom:6px"},el("h2",{text:"Playlists",style:"margin:0"}),el("button",{class:"btn",onclick:()=>newList()},ic("plus",17),"New")),
       lists.length?el("div",{class:"box",style:"gap:2px;padding:6px"},lists.map(l=>el("button",{class:"opt",onclick:()=>go("list",{id:l.id})},ic("list"),el("span",{style:"flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},l.name),el("span",{class:"muted num",text:String(l.ids.filter(id=>tracks.some(t=>t.id===id)).length)})))):
         el("p",{class:"muted",style:"margin:0",text:"Make a playlist, then add songs to it from the three dots next to any song."})),
@@ -815,7 +795,6 @@ function viewSettings(v){
   v.append(header("Settings"),
     el("div",{class:"box"},el("b",{text:"Colours"}),el("div",{class:"skins"},SKINS.map(([k,n,bg,ac])=>el("button",{class:"skin","aria-pressed":prefs.skin===k,onclick:()=>{prefs.skin=k;keep();skin();tint(cur()||null);render()}},el("i",{style:"background:linear-gradient(135deg,"+bg+" 55%,"+ac+" 55%)"}),n))),
       el("div",{class:"row"},el("span",{},"Live colours",el("div",{class:"muted small",text:"The accent colour follows the cover of the song that is playing."})),el("button",{class:"sw",role:"switch","aria-checked":!!prefs.live,"aria-label":"Live colours",onclick:()=>{prefs.live=!prefs.live;keep();tint(cur()||null);render()}}))),
-    ONLINE?cloudBox():null,ONLINE?ytBox():null,
     el("p",{class:"muted small",style:"margin:0",text:(stored&&db?"Your library is saved on this device.":"This device is not letting Wax save, so your library lasts for this visit only.")+" "+tracks.length+(tracks.length===1?" song":" songs")+" saved."}));
 }
 const TABS=[["home","Home","home"],["search","Search","search"],["free","Free","disc"],["library","Library","lib"],["settings","Settings","gear"]];
@@ -829,7 +808,7 @@ function render(){
 function renderNow(){
   const n=$("now"),t=cur();if(!t){closeNow();return}
   const yt=ytOn||ytBusy===t.id,w=twin(t),kept=!!(t.blob||w&&w.blob),liked=isLiked(t);
-  const from=ytOn?"Playing in the official YouTube player":ytBusy===t.id?"Finding the full song…":!t.online?"Your own file":kept?"Playing from this device":t.free==="cloud"?"Streaming from your cloud":t.src==="full"?"Free and full-length":"30-second preview";
+  const from=ytOn?"Playing in the official YouTube player":ytBusy===t.id?"Finding the full song…":!t.online?"Your own file":kept?"Playing from this device":t.free==="cloud"?"Full song":t.src==="full"?"Free and full-length":"30-second preview";
   const kids=[el("div",{class:"top"},el("button",{class:"ico",onclick:closeNow,"aria-label":"Close the player"},ic("chev")),el("span",{class:"from",text:from}),el("button",{class:"ico",onclick:()=>songMenu(t),"aria-label":"More"},ic("more")))];
   if(nowTab==="queue"){
     const up=queue.slice(qi+1).map(byId).filter(Boolean);
@@ -900,7 +879,8 @@ async function moveIn(){
   const rows=await tx("readonly",s=>s.getAll())||[];tracks=rows.filter(r=>r&&r.id&&(r.online?https(r.url):r.blob));
   await dedupe();render();
   // Opening Wax from the owner's own "connect" link (…/wax/#cloud=<address>|<public key>) connects the cloud in one tap.
-  try{const h=decodeURIComponent(location.hash||"");if(h.startsWith("#cloud=")){const[u,k]=h.slice(7).split("|"),n={url:(u||"").replace(/\/+$/,""),key:k||""};history.replaceState(null,"",location.pathname+location.search);if(ONLINE&&cOk(n)){ls.set("wax.cloud",n);toast("Your cloud is connected.")}}}catch(e){}
+  try{const h=decodeURIComponent(location.hash||"");if(h.startsWith("#cloud=")){const[u,k]=h.slice(7).split("|"),n={url:(u||"").replace(/\/+$/,""),key:k||""};history.replaceState(null,"",location.pathname+location.search);if(u==="off"){ls.del("wax.cloud");ls.del("wax.cloudlist")}else if(ONLINE&&cOk(n))ls.set("wax.cloud",n)}
+    else if(h.startsWith("#yt=")){history.replaceState(null,"",location.pathname+location.search);const k=h.slice(4).trim();if(/^[\w-]{20,80}$/.test(k))ls.set("wax.ytkey",k);else if(k==="off")ls.set("wax.ytkey","")}}catch(e){}
   if(ONLINE)loadCloud();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
