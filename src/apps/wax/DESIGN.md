@@ -72,3 +72,19 @@ Plain and short. A button says what happens ("Download album", "Make playlist").
 - Do not bring back "Share between devices" or the "Where the music comes from" box; the owner asked for both to go.
 - Do not hide or restyle the YouTube player (see the repo's CLAUDE.md).
 - Do not add gradients on text, neon outlines or a second accent on the same screen.
+
+## Settings (rebuilt 2026-12-15)
+
+Thirteen sections, in this order: Explicit content, Language, Autoplay, Audio quality, Library, Display, Video
+canvas, Zoom level, Profile, Playback, Equalizer, Shuffle, Storage. The list lives in one place (`SETS`).
+
+- Computer (900px and wider): every section is on one long page, each in its own rounded box, with a sticky
+  jump list on the left of the page. A choice of a few things is a row of pill buttons.
+- Phone: Settings opens as a menu (icon, name, current value, chevron). Each section opens on its own page with a
+  back arrow. A choice of a few things is a list with a round mark, and the equalizer sliders lie flat.
+- A row is a bold name, one line of plain words under it, and one control on the right. Notes sit at the bottom
+  of the box in the quiet text colour.
+- Honesty rule: no switch that does nothing. If something only works for some songs, the box says which. If it
+  cannot work at all (Automix, what others can see), the row says so in words and has no switch.
+- Zoom level changes spacing and sizes through `data-zoom` on the page (dense / spacious); other looks use
+  `data-calm`, `data-still`, `data-noglow`.
