@@ -1,5 +1,5 @@
 const fs=require("fs"),A=__dirname+"/apps/",S=__dirname+"/../";
-const APPS={featherweight:["Featherweight","Video shrinker","#eef1ee","#d93a24","default"],paperclip:["Paperclip","PDF toolkit","#eceef3","#2143cf","default"],nightjar:["Nightjar","Music player","#17100e","#17100e","black"],longlist:["Longlist","Media tracker","#f7f1cf","#f7f1cf","default"]};
+const APPS={featherweight:["Featherweight","Video shrinker","#eef1ee","#d93a24","default"],paperclip:["Paperclip","PDF toolkit","#eceef3","#2143cf","default"],wax:["Wax","Music player","#0f1719","#0f1719","black"],longlist:["Longlist","Media tracker","#f7f1cf","#f7f1cf","default"]};
 const SHIM=`<script>
 // Standalone build: saving goes through the phone's share sheet or a normal download.
 window.STANDALONE=true;
@@ -14,7 +14,7 @@ window.claude={use:function(n){return Promise.resolve(n==="downloads"?{save:func
 }}:null)}};
 if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 </scr`+`ipt>`;
-const SW=`const C="v2",OK=/^https:\\/\\/(cdnjs\\.cloudflare\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)\\//;
+const SW=`const C="v3",OK=/^https:\\/\\/(cdnjs\\.cloudflare\\.com|fonts\\.googleapis\\.com|fonts\\.gstatic\\.com)\\//;
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(["./","manifest.webmanifest","icon-192.png"])).catch(()=>{}))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET"||r.headers.has("range")||!(r.url.startsWith(self.registration.scope)||OK.test(r.url)))return;
@@ -33,6 +33,11 @@ for(const k in APPS){const[name,sub,bg,theme,bar]=APPS[k];fs.mkdirSync(S+k,{recu
   const m=fs.readFileSync(A+k+"/thumb.html","utf8").match(/<svg[\s\S]*<\/svg>/)[0].replace('rx="27"','rx="0"').replace(/ stroke="#(3b2a24|1a1c3a)" stroke-width="[23]"\/>/,"/>");
   icons[k]=m;
 }
+// The old music player's address now just sends people to Wax, so a home-screen icon made for it still opens something.
+// Its service worker is replaced by one that removes itself and its saved copy of the old app.
+fs.mkdirSync(S+"nightjar",{recursive:true});
+fs.writeFileSync(S+"nightjar/index.html",`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wax</title><meta http-equiv="refresh" content="0;url=../wax/"><style>body{margin:0;font:17px/1.45 system-ui,-apple-system,sans-serif;background:#0f1719;color:#e9efe8;display:grid;place-items:center;height:100vh}a{color:#f2d16b}</style></head><body><p>This player has been replaced. <a href="../wax/">Open Wax</a></p><script>try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})})}catch(e){}location.replace("../wax/")</scr`+`ipt></body></html>`);
+fs.writeFileSync(S+"nightjar/sw.js",`self.addEventListener("install",()=>self.skipWaiting());self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))).then(()=>self.registration.unregister()).then(()=>self.clients.matchAll()).then(c=>c.forEach(x=>x.navigate(x.url)))));\n`);
 fs.writeFileSync(S+"index.html",`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pocket apps</title>
 <style>body{margin:0;font:17px/1.45 system-ui,-apple-system,sans-serif;background:#f2f2f4;color:#15161c}@media(prefers-color-scheme:dark){body{background:#111216;color:#eee}a{background:#1c1d24!important;color:#eee!important}}
 main{max-width:520px;margin:0 auto;padding:28px 16px 60px}h1{font-size:30px;margin:0 0 6px}p{margin:0 0 18px;opacity:.75}a{display:flex;gap:14px;align-items:center;background:#fff;color:#15161c;text-decoration:none;border-radius:18px;padding:12px;margin-bottom:10px}

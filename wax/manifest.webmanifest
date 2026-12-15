@@ -1,12 +1,12 @@
 {
- "name": "Nightjar",
- "short_name": "Nightjar",
+ "name": "Wax",
+ "short_name": "Wax",
  "description": "Music player",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#17100e",
- "theme_color": "#17100e",
+ "background_color": "#0f1719",
+ "theme_color": "#0f1719",
  "icons": [
   {
    "src": "icon-192.png",

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wax Music Player</title>
+<meta name="claude:search" content="Wax is a music player with a spinning vinyl record. It plays your own music files, free full-length songs and albums you can keep offline, and any song you search through the official YouTube player. Liked songs, playlists, downloads, a queue, shuffle, repeat, a sleep timer and live colour themes.">
+<link rel="artifact-thumbnail" href="thumb.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+/* Wax: a record shop after closing. Deep petrol, warm paper words, one butter-yellow accent (the record's label).
+   The one showpiece is the turntable on the Now Playing screen; everything else stays quiet and compact.
+   Phone first: three tabs at the bottom, a floating dock above them. Wide screens get the tabs down the left. */
+:root{color-scheme:dark;--bg:#0f1719;--side:#0b1113;--surface:#172326;--raise:#1f2f33;--ink:#e9efe8;--muted:#9bb0ad;--faint:#637775;--line:rgba(214,232,226,.11);--accent:#f2d16b;--on-accent:#221a04;--ok:#8fd3a8;--bad:#ef9a8c;
+--display:"Fraunces",Georgia,serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--shadow:0 16px 40px rgba(0,0,0,.42)}
+:root[data-skin="clay"]{--bg:#19130f;--side:#130e0b;--surface:#261d17;--raise:#33271f;--ink:#f3ebe2;--muted:#b8a595;--faint:#7c6c5f;--line:rgba(240,222,204,.11);--accent:#f0a875;--on-accent:#2a1407}
+:root[data-skin="moss"]{--bg:#121711;--side:#0d110c;--surface:#1c241a;--raise:#263123;--ink:#ebf0e3;--muted:#a3b196;--faint:#6d7a62;--line:rgba(220,234,208,.11);--accent:#b9d98c;--on-accent:#16200a}
+:root[data-skin="dusk"]{--bg:#141320;--side:#0e0d18;--surface:#1f1d30;--raise:#2a2840;--ink:#ecebf6;--muted:#a6a3c4;--faint:#6f6c8e;--line:rgba(222,220,246,.11);--accent:#b7a8ee;--on-accent:#171033}
+:root[data-skin="paper"]{color-scheme:light;--bg:#ecebe4;--side:#e2e1d8;--surface:#f7f6f1;--raise:#dddcd2;--ink:#1c2422;--muted:#566360;--faint:#8a9592;--line:rgba(28,36,34,.13);--accent:#1f6f78;--on-accent:#f2fbfb;--ok:#2f7d4f;--bad:#b3463a;--shadow:0 14px 30px rgba(28,36,34,.16)}
+[hidden]{display:none!important}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--body);display:flex;flex-direction:column;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;transition:background .6s}
+h1,h2,h3{font-family:var(--display);font-weight:500;letter-spacing:-.01em;text-wrap:balance;margin:0}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.muted{color:var(--muted)}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+svg.i{width:22px;height:22px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 15px;font-weight:600;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none}
+.btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
+.ico{min-width:40px;min-height:40px;border-radius:999px;color:var(--muted);display:grid;place-items:center}
+.ico:hover{color:var(--ink)}.ico.on{color:var(--accent)}
+.art{border-radius:7px;background:var(--raise);object-fit:cover;flex:none;display:block}
+#shell{flex:1;min-height:0;display:flex;flex-direction:column}
+#col{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:env(safe-area-inset-top,0px)}
+.view{max-width:760px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px}
+.head h1{font-size:27px;line-height:1.1}
+.sec>h2{font-size:18px;margin-bottom:9px}
+.sec .hint{margin:-5px 0 9px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tile{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:9px;overflow:hidden;min-height:52px;padding-right:8px;font-weight:600;font-size:13.5px;line-height:1.2;text-align:left}
+.tile:hover{background:var(--raise)}
+.tile img,.tile i{width:52px;height:52px;flex:none;object-fit:cover;display:grid;place-items:center;background:var(--raise);color:var(--accent)}
+.tile span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+.card{flex:none;width:128px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;text-align:left}
+.card img{width:128px;height:128px;border-radius:9px;object-fit:cover;background:var(--raise);display:block}
+.card.round img{border-radius:999px}
+.card b{font-size:13.5px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px}
+.grid .card{width:auto}.grid .card img{width:100%;height:auto;aspect-ratio:1}
+.searchbar{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 12px;color:var(--muted)}
+.searchbar:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.searchbar input{flex:1;min-width:0;background:none;border:0;outline:0;padding:11px 0;min-height:46px;color:var(--ink);font-size:16px}
+.searchbar input::placeholder{color:var(--faint)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--surface);border-radius:999px;padding:6px 13px;font-weight:600;font-size:13.5px;min-height:34px;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.songs{list-style:none;margin:0 -8px;padding:0;display:flex;flex-direction:column}
+.song{display:grid;grid-template-columns:1fr auto auto;align-items:center;border-radius:10px;padding:0 0 0 8px}
+.song:hover{background:var(--surface)}
+.song .play{display:grid;grid-template-columns:44px 1fr;gap:11px;align-items:center;min-width:0;text-align:left;padding:6px 0}
+.song b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song .sub{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);min-width:0}
+.song .sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song.on b{color:var(--accent)}
+.tag{flex:none;font-size:11px;font-weight:600;border-radius:5px;padding:0 5px;line-height:17px;background:var(--raise);color:var(--muted)}
+.tag.dev{color:var(--ok)}
+.empty{background:var(--surface);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.hero{display:flex;gap:14px;align-items:flex-end}
+.hero img,.hero i{width:120px;height:120px;border-radius:10px;object-fit:cover;background:var(--raise);flex:none;display:grid;place-items:center;color:var(--accent)}
+.hero h1{font-size:24px;overflow-wrap:anywhere;line-height:1.12}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.box{background:var(--surface);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.box p{margin:0}
+.keyrow{display:flex;gap:8px}
+.keyrow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:42px}
+.sycode{font:600 21px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px;text-align:center;user-select:all;-webkit-user-select:all}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.skin{border:2px solid var(--line);border-radius:13px;padding:9px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;font-weight:600;font-size:13.5px;background:var(--bg)}
+.skin[aria-pressed="true"]{border-color:var(--accent)}
+.skin i{display:block;width:100%;height:30px;border-radius:7px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sw{width:42px;height:25px;border-radius:999px;background:var(--raise);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--ink);transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--accent)}.sw[aria-checked="true"]::after{transform:translateX(17px);background:var(--on-accent)}
+/* the dock: one floating pill above the tabs with whatever is playing */
+#dock{margin:0 10px 8px;background:var(--raise);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;cursor:pointer}
+#dock .in{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:6px;align-items:center;padding:7px 6px 7px 8px}
+#dock b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+#dock .who{display:block;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dock .open{min-width:0;text-align:left;padding-left:4px}
+#dock .bar{height:2px;background:var(--line)}#dock .bar i{display:block;height:100%;width:0;background:var(--accent)}
+.spin{width:42px;height:42px;border-radius:50%;flex:none;position:relative;background:#0b0b0c;overflow:hidden;animation:spin 5s linear infinite;animation-play-state:paused}
+.spin img{position:absolute;inset:22%;width:56%;height:56%;border-radius:50%;object-fit:cover}
+.playing .spin{animation-play-state:running}
+#ytMini{display:none;width:78px;height:44px;border-radius:7px;background:#000}
+#dock.vid #ytMini{display:block}#dock.vid .spin{display:none}
+nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--side);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{padding:7px 2px 8px;font-weight:600;font-size:11.5px;color:var(--faint);min-height:50px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button[aria-current="page"]{color:var(--ink)}
+nav .brand{display:none;align-items:center;gap:9px}nav .brand svg{width:30px;height:30px}
+#toast{position:fixed;left:16px;right:16px;bottom:150px;margin:0 auto;max-width:440px;background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:12px;font-weight:600;font-size:14px;display:none;z-index:30;box-shadow:var(--shadow)}
+#ytbox{position:fixed;z-index:12;background:#000;border-radius:12px;overflow:hidden;left:-999px;top:0;width:200px;height:200px}
+#ytbox iframe{width:100%;height:100%;border:0;display:block}
+#ytbox.small{border-radius:7px;pointer-events:none;z-index:4}
+/* ---------- Now Playing: the turntable ---------- */
+#now{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto;transform:translateY(102%);transition:transform .34s cubic-bezier(.2,.8,.2,1);visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+#now.up{transform:none;visibility:visible}
+#now::before{content:"";position:fixed;inset:0;background:radial-gradient(90% 60% at 50% 18%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%);pointer-events:none}
+.np{position:relative;max-width:520px;margin:0 auto;padding:8px 20px 28px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+.np .top{display:flex;justify-content:space-between;align-items:center}
+.np .from{font-size:12.5px;color:var(--muted);text-align:center;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck{position:relative;width:min(78vw,340px,44vh);aspect-ratio:1;margin:6px auto 0}
+.disc{position:absolute;inset:0;border-radius:50%;background:
+  repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.055) 0 1px,transparent 1px 4px),
+  conic-gradient(from 20deg,#101012,#2a2a2e 12%,#0c0c0e 25%,#1d1d21 37%,#0c0c0e 50%,#2a2a2e 62%,#0c0c0e 75%,#1d1d21 87%,#101012);
+  box-shadow:0 22px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.07);animation:spin 3.6s linear infinite;animation-play-state:paused}
+.playing .disc{animation-play-state:running}
+.disc img{position:absolute;inset:31%;width:38%;height:38%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px rgba(0,0,0,.55)}
+.disc::after{content:"";position:absolute;left:50%;top:50%;width:3.4%;height:3.4%;margin:-1.7% 0 0 -1.7%;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.arm{position:absolute;right:-4%;top:-7%;width:30%;height:74%;transform-origin:72% 11%;transform:rotate(-24deg);transition:transform .9s cubic-bezier(.3,.7,.2,1);pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.playing .arm{transform:rotate(3deg)}
+.ytslot{width:100%;aspect-ratio:16/9;border-radius:12px;background:#000;margin-top:6px}
+.np h2{font-size:25px;line-height:1.15;overflow-wrap:anywhere}
+.np .meta{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.seek input{width:100%;accent-color:var(--accent);height:26px;margin:0}
+.seek div{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.ctl{display:flex;align-items:center;justify-content:space-between}
+.ctl button{position:relative;min-width:48px;min-height:48px;border-radius:999px;display:grid;place-items:center;color:var(--ink)}
+.ctl .big{background:var(--accent);color:var(--on-accent);min-width:66px;min-height:66px}
+.ctl .big svg.i{width:28px;height:28px}
+.ctl .tog{color:var(--faint)}.ctl .tog[aria-pressed="true"]{color:var(--accent)}
+.ctl .one{position:absolute;right:7px;bottom:7px;font-size:10px;font-weight:700}
+.np .extra{display:flex;justify-content:space-around;align-items:center;margin-top:2px}
+.np .extra button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted);min-width:56px;min-height:48px}
+.np .extra button.on{color:var(--accent)}
+/* sheets that slide up from the bottom: song actions, pick a playlist, sleep timer */
+#veil{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:520px;max-height:82vh;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px));animation:rise .22s ease-out}
+@keyframes rise{from{transform:translateY(30%);opacity:0}}
+.sheet .who{display:flex;gap:11px;align-items:center;padding:8px 8px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.sheet .who b{display:block;font-weight:600}.sheet h3{font-size:18px;padding:8px}
+.opt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:11px 10px;border-radius:11px;font-weight:500;min-height:46px}
+.opt:hover{background:var(--raise)}.opt.warn{color:var(--bad)}.opt small{display:block;color:var(--muted);font-weight:400}
+.field{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+@media (min-width:900px){
+  #shell{flex-direction:row}
+  nav{order:-1;grid-auto-flow:row;grid-auto-columns:auto;align-content:start;gap:2px;width:214px;flex:none;border-top:0;border-right:1px solid var(--line);padding:16px 10px}
+  nav .brand{display:flex;padding:0 8px 16px;font:500 21px var(--display)}
+  nav button{flex-direction:row;gap:12px;font-size:14.5px;min-height:42px;padding:0 10px;border-radius:10px;justify-content:flex-start}
+  nav button:hover{background:var(--surface)}nav button[aria-current="page"]{background:var(--surface)}
+  #dock{margin:0 auto 12px;width:min(720px,calc(100% - 32px))}
+  .view{padding-top:22px}
+  #veil{align-items:center}.sheet{border-radius:20px}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="col">
+    <main id="main"><div class="view" id="view"></div></main>
+    <div id="dock" hidden>
+      <div class="in">
+        <div><div id="ytMini"></div><div class="spin"><img id="dockArt" alt=""></div></div>
+        <button class="open" id="dockOpen" aria-label="Open the player"><b id="dockTitle"></b><span class="who" id="dockSub"></span></button>
+        <button class="ico" id="dockFav" aria-label="Like"></button>
+        <button class="ico" id="dockPlay" aria-label="Play or pause" style="color:var(--ink)"></button>
+        <button class="ico" id="dockNext" aria-label="Next song" style="color:var(--ink)"></button>
+      </div>
+      <div class="bar"><i id="dockBar"></i></div>
+    </div>
+  </div>
+  <nav id="nav" aria-label="Sections"></nav>
+</div>
+<div id="now" aria-hidden="true"></div>
+<div id="ytbox" hidden><div id="ytp"></div></div>
+<div id="veil" hidden></div>
+<div id="toast" role="status"></div>
+<input type="file" id="addFiles" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus" multiple hidden>
+<input type="file" id="addFolder" webkitdirectory multiple hidden>
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const el=(t,a={},...k)=>{const n=document.createElement(t);for(const[p,v]of Object.entries(a)){if(p==="class")n.className=v;else if(p==="text")n.textContent=v;else if(p.startsWith("on"))n.addEventListener(p.slice(2),v);else if(typeof v==="boolean"&&p.startsWith("aria-"))n.setAttribute(p,String(v));else if(v!==false&&v!=null)n.setAttribute(p,v===true?"":v)}k.flat(4).forEach(c=>c!=null&&c!==false&&n.append(c));return n};
+// icons: small line drawings, all written here (nothing is loaded from outside)
+const IC={home:'<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',lib:'<path d="M5 4v16M10 4v16M15 5l4 14.5"/>',play:'<path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>',pause:'<path d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z" fill="currentColor" stroke="none"/>',next:'<path d="M6 6v12l9-6z" fill="currentColor" stroke="none"/><path d="M18 6v12"/>',prev:'<path d="M18 6v12l-9-6z" fill="currentColor" stroke="none"/><path d="M6 6v12"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',heartOn:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/>',more:'<circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/>',down:'<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/>',check:'<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>',back:'<path d="M15 5l-7 7 7 7"/>',chev:'<path d="m6 9 6 6 6-6"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',shuffle:'<path d="M4 7h3.5c5 0 5 10 10 10H20m0 0-2.5-2.5M20 17l-2.5 2.5M4 17h3.5c1.6 0 2.7-1 3.6-2.4M20 7h-2.5c-1.6 0-2.7 1-3.6 2.4M20 7l-2.5-2.5M20 7l-2.5 2.5"/>',repeat:'<path d="M5 12V9.5A2.5 2.5 0 0 1 7.5 7H19m0 0-2.5-2.5M19 7l-2.5 2.5M19 12v2.5a2.5 2.5 0 0 1-2.5 2.5H5m0 0 2.5 2.5M5 17l2.5-2.5"/>',queue:'<path d="M4 7h11M4 12h11M4 17h7M18 12v7l3.5-3.5"/>',moon:'<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z"/>',plus:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M4 6h10M4 11h10M4 16h6"/><circle cx="17.5" cy="16.5" r="2.5"/><path d="M20 16.5V6l-3 1"/>',folder:'<path d="M3.5 7.5a1 1 0 0 1 1-1H9l2 2h8.5a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',trash:'<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>',user:'<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19c.8-3 3.3-4.5 6.5-4.5s5.7 1.5 6.5 4.5"/>',disc:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',out:'<path d="M14 5h5v5M19 5l-8 8M11 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5"/>'};
+const ic=(n,size)=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","i");s.setAttribute("aria-hidden","true");if(size){s.style.width=s.style.height=size+"px"}s.innerHTML=IC[n]||"";return s};
+const svgOf=html=>{const d=document.createElement("span");d.innerHTML=html;return d.firstChild};
+let toastT;const toast=m=>{const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toastT);toastT=setTimeout(()=>t.style.display="none",3800)};
+const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const audio=$("audio"),ONLINE=!!window.STANDALONE,https=u=>typeof u==="string"&&/^https:\/\//.test(u);
+const LOGO='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="27" fill="#0f1719"/><circle cx="60" cy="60" r="41" fill="#08090a"/><circle cx="60" cy="60" r="33" fill="none" stroke="#2b3336" stroke-width="2"/><circle cx="60" cy="60" r="25" fill="none" stroke="#2b3336" stroke-width="2"/><circle cx="60" cy="60" r="15" fill="#f2d16b"/><circle cx="60" cy="60" r="3.5" fill="#0f1719"/></svg>';
+const ARM='<svg class="arm" viewBox="0 0 60 150" aria-hidden="true"><circle cx="43" cy="17" r="13" fill="#3a4245"/><circle cx="43" cy="17" r="5" fill="#9bb0ad"/><path d="M43 17 L30 112" stroke="#c9d3d0" stroke-width="5" stroke-linecap="round"/><rect x="18" y="106" width="22" height="34" rx="5" transform="rotate(8 29 123)" fill="#e9efe8"/></svg>';
+const BLANK="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1f2f33"/><circle cx="50" cy="50" r="24" fill="none" stroke="#9bb0ad" stroke-width="3"/><circle cx="50" cy="50" r="6" fill="#9bb0ad"/></svg>');
+document.addEventListener("error",e=>{const i=e.target;if(i&&i.tagName==="IMG"&&!i.dataset.fb){i.dataset.fb=1;i.src=BLANK}},true);
+
+// ---------- small settings, kept on this device ----------
+const prefs={skin:"petrol",live:true,shuffle:false,repeat:"off",sort:"added"};
+const ls={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+Object.assign(prefs,ls.get("wax.prefs",{}));const keep=()=>ls.set("wax.prefs",prefs);
+const SKINS=[["petrol","Petrol","#0f1719","#f2d16b"],["clay","Clay","#19130f","#f0a875"],["moss","Moss","#121711","#b9d98c"],["dusk","Dusk","#141320","#b7a8ee"],["paper","Paper","#ecebe4","#1f6f78"]];
+const skin=()=>{const r=document.documentElement;if(prefs.skin==="petrol")r.removeAttribute("data-skin");else r.setAttribute("data-skin",prefs.skin)};
+
+// ---------- library storage (stays on this device) ----------
+let db=null,stored=true;
+// make=false only looks: if the store was never there, nothing is created.
+const idb=(name,make)=>new Promise(ok=>{try{const r=indexedDB.open(name,1);let fresh=false;r.onupgradeneeded=e=>{fresh=true;if(make)r.result.createObjectStore("tracks",{keyPath:"id"});else e.target.transaction.abort()};r.onsuccess=()=>ok(make||!fresh?r.result:null);r.onerror=()=>ok(null)}catch(e){ok(null)}});
+const tx=(mode,fn,d)=>new Promise(ok=>{d=d||db;if(!d)return ok(null);try{const t=d.transaction("tracks",mode),r=fn(t.objectStore("tracks"));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>{if(d===db)stored=false;ok(null)}}catch(e){if(d===db)stored=false;ok(null)}});
+// Sharing saved songs between the owner's devices: see "sharing between devices" further down.
+const SY="https://nightjar-sync-default-rtdb.firebaseio.com/lib/",syOk=c=>typeof c==="string"&&/^[a-z0-9]{12}$/.test(c);
+let syCode="",syGone={},syT=null,syBusy=false,syAgain=false,syRev=0,syErr=false,syReady=false;
+// quiet=true when the change came from another device, so it is not sent straight back.
+const put=(t,quiet)=>{if(t.online&&!quiet){t.m=Math.max(Date.now(),(+t.m||0)+1);if(syGone[t.id]){delete syGone[t.id];ls.set("wax.gone",syGone)}syLater()}const{art,dling,...rec}=t;if(!t.online)delete rec.url;return tx("readwrite",s=>s.put(rec))};
+
+// ---------- tracks ----------
+// A track is one of: your own file (id t…), a catalogue song that plays through YouTube (p_…),
+// a free full song from Audius (a_…), or a free song from an Internet Archive album (i_…).
+let tracks=[],queue=[],qi=-1,sleepT=null,sleepMin=0;
+const found=new Map();
+const byId=id=>tracks.find(t=>t.id===id)||found.get(id);
+const cur=()=>byId(queue[qi]);
+function sleeve(t){
+  if(t.art)return t.art;if(https(t.artUrl))return t.art=t.artUrl;if(t.cover){t.art=URL.createObjectURL(t.cover);return t.art}
+  let h=0;for(const c of t.title+t.artist)h=(h*31+c.charCodeAt(0))>>>0;const a=h%360,b=(a+40+h%90)%360;
+  t.art="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl('+a+' 45% 46%)"/><stop offset="1" stop-color="hsl('+b+' 50% 26%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/></svg>');return t.art;
+}
+const dec=(b,enc)=>{try{return new TextDecoder(enc===1?"utf-16":enc===2?"utf-16be":enc===3?"utf-8":"iso-8859-1").decode(b).replace(/\0+$/,"").split("\0")[0].trim()}catch(e){return""}};
+async function tags(file){ // reads the title, artist, album and cover picture stored inside an MP3
+  const o={};try{
+    const h=new Uint8Array(await file.slice(0,10).arrayBuffer());if(h[0]!==0x49||h[1]!==0x44||h[2]!==0x33||h[3]<3)return o;
+    const len=(h[6]&127)<<21|(h[7]&127)<<14|(h[8]&127)<<7|(h[9]&127),b=new Uint8Array(await file.slice(10,10+Math.min(len,4e6)).arrayBuffer());let p=0;
+    while(p+10<=b.length){
+      const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+      const sz=h[3]===4?(b[p+4]&127)<<21|(b[p+5]&127)<<14|(b[p+6]&127)<<7|(b[p+7]&127):(b[p+4]<<24|b[p+5]<<16|b[p+6]<<8|b[p+7])>>>0;if(!sz||p+10+sz>b.length)break;
+      const f=b.subarray(p+10,p+10+sz);p+=10+sz;
+      if(id==="TIT2")o.title=dec(f.subarray(1),f[0]);else if(id==="TPE1")o.artist=dec(f.subarray(1),f[0]);else if(id==="TALB")o.album=dec(f.subarray(1),f[0]);
+      else if(id==="APIC"&&!o.cover){let i=1;while(i<f.length&&f[i])i++;const mime=dec(f.subarray(1,i),0)||"image/jpeg";i+=2;const wide=f[0]===1||f[0]===2;while(i<f.length-1&&(wide?(f[i]||f[i+1]):f[i]))i+=wide?2:1;i+=wide?2:1;if(i<f.length)o.cover=new Blob([f.slice(i)],{type:/^image\//.test(mime)?mime:"image/jpeg"})}
+    }
+  }catch(e){}return o;
+}
+const duration=url=>new Promise(ok=>{const a=new Audio();a.preload="metadata";a.onloadedmetadata=()=>ok(isFinite(a.duration)?a.duration:0);a.onerror=()=>ok(-1);a.src=url;setTimeout(()=>ok(0),6000)});
+const AUDIO=/\.(mp3|m4a|aac|wav|ogg|oga|flac|opus)$/i;
+async function addFiles(files){
+  files=files.filter(f=>/^audio\//.test(f.type)||AUDIO.test(f.name));if(!files.length){toast("No music files were found there.");return}
+  let added=0,bad=0,same=0;if(files.length>3)toast("Adding "+files.length+" songs…");
+  for(const f of files){
+    const url=URL.createObjectURL(f),d=await duration(url);URL.revokeObjectURL(url);if(d<0){bad++;continue}
+    const tg=await tags(f),name=f.name.replace(/\.[^.]+$/,""),m=name.match(/^(.+?)\s+-\s+(.+)$/);
+    const t={id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:tg.title||(m?m[2]:name),artist:tg.artist||(m?m[1]:"Unknown artist"),album:tg.album||"",dur:d,blob:f,cover:tg.cover||null,fav:false,added:Date.now()+added};
+    if(twin(t)){same++;continue} // already in the library: never keep the same song twice
+    tracks.push(t);await put(t);added++;
+  }
+  if(added)toast(added+(added===1?" song added":" songs added")+(stored&&db?"":" for this visit"));
+  else if(same)toast(same===1?"That song was already in your library.":"Those "+same+" songs were already in your library.");
+  if(bad)toast(bad+(bad===1?" file":" files")+" could not be played on this device.");
+  render();
+}
+$("addFiles").onchange=$("addFolder").onchange=e=>{const fs=[...e.target.files];e.target.value="";addFiles(fs)};
+
+// ---------- the online catalogue (home-screen version only) ----------
+const big=u=>https(u)?u.replace(/\/\d+x\d+bb\./,"/300x300bb."):"";
+function jsonp1(url){return new Promise((ok,no)=>{const cb="wxcb"+Date.now()+Math.floor(Math.random()*1e4),s=document.createElement("script"),done=()=>{clearTimeout(t);delete window[cb];s.remove()},t=setTimeout(()=>{done();no(new Error("net"))},9000);
+  window[cb]=j=>{done();ok(j&&j.results||[])};s.onerror=()=>{done();no(new Error("net"))};s.src=url+"&callback="+cb;document.head.append(s)})}
+// Apple's catalogue sometimes fails for several seconds at a time, so each request is tried again (for up to
+// about 25 seconds) before giving up. alive() turns false when the answer is no longer wanted; again() runs once, on the first retry.
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function jsonp(url,alive,again){const t0=Date.now(),gap=[700,1500,3000,5000,7000];
+  for(let i=0;;i++){try{return await jsonp1(url)}catch(e){
+    if(i>=gap.length||Date.now()-t0>25000||navigator.onLine===false||(alive&&!alive()))throw e;
+    if(!i&&again)again();await wait(gap[i]);if(alive&&!alive())throw e}}}
+const IT="https://itunes.apple.com/",AU="https://api.audius.co/v1/tracks/",IA="https://archive.org/";
+const toTrack=x=>{const id="p_"+x.trackId;let t=tracks.find(y=>y.id===id)||found.get(id);if(!t){t={id,online:true,src:"preview",title:String(x.trackName||"Untitled"),artist:String(x.artistName||"Unknown artist"),album:String(x.collectionName||""),dur:30,len:Math.round((+x.trackTimeMillis||0)/1000),url:x.previewUrl,artUrl:big(x.artworkUrl100),link:https(x.trackViewUrl)?x.trackViewUrl:"",artistId:+x.artistId||0,albumId:+x.collectionId||0,no:+x.trackNumber||0,disc:+x.discNumber||1,fav:false,added:0,cover:null};found.set(id,t)}return t};
+const toAlbum=x=>({id:+x.collectionId,name:String(x.collectionName||""),artist:String(x.artistName||""),art:big(x.artworkUrl100),year:String(x.releaseDate||"").slice(0,4),count:+x.trackCount||0,artistId:+x.artistId||0});
+const songsOf=r=>r.filter(x=>x.wrapperType==="track"&&x.kind==="song"&&https(x.previewUrl)).map(toTrack);
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g," and ").replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const bare=s=>norm(String(s||"").replace(/\s*[(\[{][^)\]}]*[)\]}]/g,""));
+const has=(a,b)=>b.length>1&&(" "+a+" ").includes(" "+b+" ");
+const JUNK=/\b(karaoke|tribute|cover|covers|instrumental|made famous|originally performed|in the style of|lullaby|lullabies|8 bit|ringtone|workout)\b/;
+// Puts the songs that best match what was typed first, and drops repeats of the same song.
+function rank(res,q){
+  const qa=norm(q),seen=new Map(),out=[];
+  res.forEach((x,i)=>{if(!x||x.wrapperType!=="track"||x.kind!=="song")return;
+    const a=norm(x.artistName),ti=norm(x.trackName),tb=bare(x.trackName)||ti;let s=0;
+    if(a===qa)s+=6;else if(a.length>2&&has(qa,a))s+=4;else if(has(a,qa))s+=2;
+    if(ti===qa||tb===qa)s+=5;else if(tb.length>2&&has(qa,tb))s+=3;else if(has(ti,qa))s+=1;
+    if(JUNK.test(a+" "+ti+" "+norm(x.collectionName))&&!JUNK.test(qa))s-=8;
+    const k=a+"|"+ti,clean=x.trackExplicitness==="cleaned",p=seen.get(k);
+    if(p){if(p.clean&&!clean){p.x=x;p.clean=false}return}
+    const o={x,s,i,clean};seen.set(k,o);out.push(o)});
+  return out.sort((m,n)=>n.s-m.s||m.i-n.i).map(o=>o.x);
+}
+const toArtist=x=>({id:+x.artistId,name:String(x.artistName||""),genre:String(x.primaryGenreName||"")});
+const auTrack=x=>{const id="a_"+x.id;let t=tracks.find(y=>y.id===id)||found.get(id);if(!t){t={id,online:true,src:"full",free:"audius",title:String(x.title||"Untitled"),artist:String(x.user&&x.user.name||"Unknown artist"),album:"",dur:+x.duration||0,url:AU+encodeURIComponent(x.id)+"/stream?app_name=wax",artUrl:x.artwork&&(x.artwork["480x480"]||x.artwork["150x150"])||"",fav:false,added:0,cover:null};found.set(id,t)}t.dlok=x.is_downloadable===true||x.downloadable===true;return t};
+const hash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=(a*33^c)>>>0;b=(b*31+c)>>>0}return a.toString(36)+b.toString(36)};
+const iaOk=id=>typeof id==="string"&&/^[\w.-]{1,100}$/.test(id);
+const secs=v=>{v=String(v||"");return v.includes(":")?v.split(":").reduce((a,x)=>a*60+(+x||0),0):Math.round(+v||0)};
+const cat={
+  moreArtists:async q=>(await jsonp(IT+"search?media=music&entity=musicArtist&limit=8&term="+encodeURIComponent(q))).filter(x=>x.artistId).map(toArtist),
+  moreAlbums:async q=>(await jsonp(IT+"search?media=music&entity=album&limit=40&term="+encodeURIComponent(q))).filter(x=>x.collectionId).map(toAlbum),
+  search:async(q,alive,again)=>{const s=rank(await jsonp(IT+"search?media=music&entity=song&limit=200&term="+encodeURIComponent(q),alive,again),q).filter(x=>https(x.previewUrl)),A=new Map(),C=new Map();
+    const qa=norm(q),solo=x=>{const n=norm(x.artistName);return n===qa||has(qa,n)||!/,| & | x | feat/i.test(x.artistName||"")}; // a joint credit like "A & B" is not an artist page
+    for(const x of s){if(x.artistId&&!A.has(x.artistId)&&solo(x))A.set(x.artistId,toArtist(x));if(x.collectionId&&!C.has(x.collectionId))C.set(x.collectionId,toAlbum(x))}
+    return{artists:[...A.values()].slice(0,12),songs:songsOf(s),albums:[...C.values()].slice(0,40)}},
+  artist:async id=>{const[s,al]=await Promise.all([jsonp(IT+"lookup?id="+id+"&entity=song&limit=200"),jsonp(IT+"lookup?id="+id+"&entity=album&limit=200").catch(()=>[])]);const head=s.find(x=>x.wrapperType==="artist")||al.find(x=>x.wrapperType==="artist")||{};
+    return{name:String(head.artistName||"Artist"),genre:String(head.primaryGenreName||""),songs:songsOf(rank(s,String(head.artistName||""))),albums:al.filter(x=>x.wrapperType==="collection").map(toAlbum).sort((a,b)=>b.year.localeCompare(a.year))}},
+  album:async id=>{const r=await jsonp(IT+"lookup?id="+id+"&entity=song&limit=200"),c=r.find(x=>x.wrapperType==="collection")||{};return{...toAlbum(c),songs:songsOf(r).sort((a,b)=>a.disc-b.disc||a.no-b.no)}},
+  charts:async()=>{const r=await fetch(IT+"us/rss/topsongs/limit=30/json");if(!r.ok)throw 0;const j=await r.json();return(j.feed.entry||[]).map(e=>{try{const pv=(e.link||[]).find(l=>l.attributes&&/audio/.test(l.attributes.type||""));return pv&&toTrack({trackId:e.id.attributes["im:id"],trackName:e["im:name"].label,artistName:e["im:artist"].label,collectionName:e["im:collection"]&&e["im:collection"]["im:name"]?e["im:collection"]["im:name"].label:"",previewUrl:pv.attributes.href,artworkUrl100:(e["im:image"]||[]).slice(-1)[0].label.replace(/\/\d+x\d+bb\./,"/100x100bb."),trackViewUrl:e.id.label})}catch(_){return null}}).filter(Boolean)},
+  // Free full songs. Audius: artists post their own music there to be streamed.
+  free:async q=>{const r=await fetch(AU+"search?app_name=wax&limit=40&query="+encodeURIComponent(q));if(!r.ok)throw 0;return((await r.json()).data||[]).filter(x=>x&&x.id&&x.is_streamable!==false).map(auTrack)},
+  trending:async()=>{const r=await fetch(AU+"trending?app_name=wax&limit=20");if(!r.ok)throw 0;return((await r.json()).data||[]).filter(x=>x&&x.id&&x.is_streamable!==false).map(auTrack)},
+  // Free albums you may keep: the Internet Archive's netlabel releases (shared by their labels under free licences)
+  // and its Live Music Archive (concert recordings the bands allow). Nothing else on the Archive is searched.
+  freeAlbums:async q=>{const r=await fetch(IA+"advancedsearch.php?q="+encodeURIComponent("("+q.replace(/[^\p{L}\p{N}' -]+/gu," ")+") AND mediatype:audio AND collection:(netlabels OR etree)")+"&fl[]=identifier&fl[]=title&fl[]=creator&rows=24&sort[]=downloads+desc&output=json");if(!r.ok)throw 0;
+    return(((await r.json()).response||{}).docs||[]).filter(d=>iaOk(d.identifier)).map(d=>({id:d.identifier,name:String(d.title||d.identifier),artist:[].concat(d.creator||[]).join(", ")||"Various artists",art:IA+"services/img/"+d.identifier}))},
+  ia:async id=>{if(!iaOk(id))throw 0;const r=await fetch(IA+"metadata/"+id);if(!r.ok)throw 0;const j=await r.json(),md=j.metadata||{},art=IA+"services/img/"+id,who=[].concat(md.creator||[]).join(", ")||"Various artists";
+    const mp=(j.files||[]).filter(f=>f&&typeof f.name==="string"&&/mp3/i.test(f.format||"")&&/\.mp3$/i.test(f.name)&&f.private!=="true"),best=new Map();
+    for(const f of mp){const k=f.name.replace(/(_64kb|_vbr|_128kb)?\.mp3$/i,""),p=best.get(k);if(!p||/vbr/i.test(f.format)&&!/vbr/i.test(p.format))best.set(k,f)}
+    const no=f=>+String(f.track||"").split("/")[0]||999;
+    const songs=[...best.values()].sort((a,b)=>no(a)-no(b)||a.name.localeCompare(b.name)).map(f=>{const tid="i_"+hash(id+"/"+f.name);let t=tracks.find(y=>y.id===tid)||found.get(tid);
+      if(!t){t={id:tid,online:true,src:"full",free:"ia",title:String(f.title||f.name.replace(/\.mp3$/i,"").replace(/_/g," ")),artist:String(f.creator||f.artist||who),album:String(md.title||""),dur:secs(f.length),url:IA+"download/"+id+"/"+f.name.split("/").map(encodeURIComponent).join("/"),artUrl:art,iaId:id,fav:false,added:0,cover:null};found.set(tid,t)}return t});
+    const lic=String(md.licenseurl||"");
+    return{id,name:String(md.title||id),artist:who,art,year:String(md.date||md.year||"").slice(0,4),licence:/^https?:\/\/creativecommons\.org\//.test(lic)?lic.replace(/^https?:\/\//,""):"",page:IA+"details/"+id,songs}}
+};
+const pages=new Map();let charts=null,chartsTried=false,trend=null,trendTried=false;
+const S={q:"",tab:"songs",res:null,free:null,freeAlbums:null,busy:false,err:"",more:60,tok:0},sCache=new Map();let sT=null;
+const sPaint=()=>{const b=$("sres");if(top().v==="search"&&b)fillSearch(b);else render()};
+// live=true while the person is still typing: only the results change, the search box is left alone.
+async function runSearch(q,live){
+  clearTimeout(sT);q=(q||"").trim();if(live&&q===S.q&&(S.res||S.busy))return;
+  const my=++S.tok,paintS=()=>{if(top().v==="search")live?sPaint():render()};
+  S.q=q;S.free=null;S.freeAlbums=null;S.err="";S.slow=false;S.more=60;
+  if(!q||!ONLINE){S.res=null;S.busy=false;live?sPaint():render();return}
+  const key=q.toLowerCase();
+  if(sCache.has(key)){S.res=sCache.get(key);S.busy=false}
+  else{
+    S.busy=true;if(!live)S.res=null;paintS();
+    try{const r=await cat.search(q,()=>my===S.tok,()=>{S.slow=true;paintS()});if(my!==S.tok)return;S.res=r;if(sCache.size>40)sCache.clear();sCache.set(key,r)}
+    catch(e){if(my!==S.tok)return;S.res=null;S.err=navigator.onLine===false?"You are offline. Your own music and downloads still play from Library.":"The song list is not answering right now. Wait a minute, then search again."}
+    S.busy=false;
+  }
+  paintS();extra(S.tab);
+}
+function loadFree(){const my=S.tok;if(!S.q)return;
+  if(!S.free&&!S.freeBusy){S.freeBusy=true;cat.free(S.q).then(r=>r,()=>[]).then(r=>{if(my!==S.tok)return;S.freeBusy=false;S.free=r;if(top().v==="search"&&S.tab==="free")sPaint()})}
+  if(!S.freeAlbums&&!S.albBusy){S.albBusy=true;cat.freeAlbums(S.q).then(r=>r,()=>[]).then(r=>{if(my!==S.tok)return;S.albBusy=false;S.freeAlbums=r;if(top().v==="search"&&S.tab==="free")sPaint()})}}
+// The Artists, Albums and Free tabs fetch their extra results only when opened.
+function extra(k){
+  const my=S.tok,r=S.res;if(k==="free")loadFree();if(!r)return;
+  const add=(list,more)=>{const have=new Set(list.map(x=>x.id));more.forEach(x=>{if(!have.has(x.id)){have.add(x.id);list.push(x)}});if(my===S.tok&&S.tab===k)sPaint()};
+  if(k==="artists"&&!r.xa){r.xa=true;cat.moreArtists(S.q).then(a=>add(r.artists,a)).catch(()=>{})}
+  if(k==="albums"&&!r.xb){r.xb=true;cat.moreAlbums(S.q).then(a=>add(r.albums,a)).catch(()=>{})}
+}
+async function openPage(kind,id){
+  const key=kind+id;go(kind,{id});if(pages.has(key)&&!pages.get(key).error)return;pages.delete(key);
+  try{pages.set(key,await cat[kind](id))}catch(e){pages.set(key,{error:true})}
+  if(top().v===kind&&top().id===id)render();
+}
+
+// ---------- full songs through the official YouTube player (home-screen version only) ----------
+// A catalogue song is looked up on YouTube with the owner's own free key, then played in YouTube's own player,
+// which stays visible with its ads and branding untouched. Audio is never pulled out of YouTube.
+const ytKey=()=>ONLINE?ls.get("wax.ytkey",""):"";
+let ytCache={},ytP=null,ytReady=null,ytOn=false,ytSt=-1,ytIds=[],ytI=0,ytPause=0,ytNote="",ytBusy=null,playTok=0,ytHintT=null,ytHinted=false;
+const ytOk=id=>typeof id==="string"&&/^[\w-]{11}$/.test(id);
+function ytApi(){
+  if(ytReady)return ytReady;
+  ytReady=new Promise((ok,no)=>{const s=document.createElement("script"),t=setTimeout(()=>{ytReady=null;no(new Error("net"))},15000);
+    window.onYouTubeIframeAPIReady=()=>{try{ytP=new YT.Player("ytp",{width:"100%",height:"100%",playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{clearTimeout(t);ok(ytP)},onStateChange:e=>ytState(e.data),onError:e=>ytFail(e.data)}})}catch(e){clearTimeout(t);ytReady=null;no(e)}};
+    s.onerror=()=>{clearTimeout(t);ytReady=null;no(new Error("net"))};s.src="https://www.youtube.com/iframe_api";document.head.append(s)});
+  return ytReady;
+}
+function ytSave(id,ids,pre){const k=Object.keys(ytCache);if(k.length>2500)k.slice(0,1200).forEach(x=>delete ytCache[x]);ytCache[id]=(pre||"")+ids.slice(0,4).join(",");ls.set("wax.yt",ytCache)}
+const ent=s=>String(s||"").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
+const YBAD=/\b(cover|karaoke|instrumental|slowed|sped up|reverb|nightcore|8d|hour|loop|live|reaction|remix|mashup|tutorial|lesson|clean|extended)\b/;
+// Free and unlimited: Wikidata lists the official video of many well-known songs.
+async function ytWiki(t){
+  const ti=t.title.replace(/\s*[(\[][^)\]]*[)\]]/g,"").trim(),ar=t.artist.trim();if(!ti||!ar||/["\\\n]/.test(ti+ar))return[];
+  const v=[...new Set([ti,ti.toLowerCase(),ti.toUpperCase(),ti.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()),ti.replace(/'/g,"’"),ti.replace(/’/g,"'")])].map(x=>'"'+x+'"@en').join(" ");
+  const q='SELECT DISTINCT ?v WHERE{VALUES ?l{'+v+'} ?s rdfs:label ?l;wdt:P1651 ?v;wdt:P175 ?a. ?a rdfs:label "'+ar+'"@en}LIMIT 3';
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),2500);
+  try{const r=await fetch("https://query.wikidata.org/sparql?format=json&query="+encodeURIComponent(q),{signal:ctl.signal});if(!r.ok)return[];return(((await r.json()).results||{}).bindings||[]).map(b=>b.v&&b.v.value).filter(ytOk)}
+  catch(e){return[]}finally{clearTimeout(tm)}
+}
+// YouTube's own search with the owner's key. Google allows about 100 of these a day. The artist's official audio is put first.
+async function ytSearch(t){
+  const key=ytKey();if(!key||Date.now()<ytPause)return null;
+  try{
+    const tb=t.title.replace(/\s*[(\[](feat|ft|with)\b[^)\]]*[)\]]/i,"");
+    const r=await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&fields=items(id/videoId,snippet(title,channelTitle))&type=video&videoEmbeddable=true&videoSyndicated=true&videoCategoryId=10&maxResults=10&q="+encodeURIComponent(t.artist+" "+tb+" official audio"),{headers:{"X-Goog-Api-Key":key}});
+    if(!r.ok){const j=await r.json().catch(()=>null),why=j&&j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason||"";
+      if(/quota|limit/i.test(why)){ytPause=Date.now()+36e5;ytNote="quota"}else if(r.status===400||r.status===403){ytPause=Date.now()+6e4;ytNote="key"}return null}
+    const a=norm(t.artist),a1=norm(t.artist.split(/,|&| x | feat/i)[0])||a,nt=norm(tb),want=norm(t.title);
+    const ids=((await r.json()).items||[]).map((x,i)=>{const sn=x&&x.snippet||{},ch=norm(ent(sn.channelTitle)),vt=norm(ent(sn.title));let s=0;
+        if(ch===a1+" topic"||ch===a+" topic")s+=6;else if(ch===a1||ch.replace(/ /g,"")===a1.replace(/ /g,"")+"vevo")s+=4;else if(has(ch,a1))s+=2;
+        if(nt&&vt.includes(nt))s+=2;const bad=vt.match(YBAD);if(bad&&!has(want,bad[0]))s-=6;return{id:x&&x.id&&x.id.videoId,s,i}})
+      .filter(o=>ytOk(o.id)).sort((m,n)=>n.s-m.s||m.i-n.i).map(o=>o.id);
+    ytNote="";return ids;
+  }catch(e){return null}
+}
+async function ytFind(t){
+  const c=ytCache[t.id];if(typeof c==="string")return c.replace(/^w:/,"").split(",").filter(ytOk);
+  const w=await ytWiki(t);if(w.length){ytSave(t.id,w,"w:");return w}
+  const ids=await ytSearch(t);if(ids)ytSave(t.id,ids);return ids;
+}
+function ytShow(on){const b=$("ytbox");b.hidden=!on;if(!on)b.style.left="-999px"}
+function ytStop(){ytOn=false;clearTimeout(ytHintT);try{if(ytP&&ytP.stopVideo)ytP.stopVideo()}catch(e){}ytShow(false)}
+function ytPlay(t,ids,i){
+  const my=playTok;ytOn=true;ytIds=ids;ytI=i;ytSt=-1;audio.pause();audio.removeAttribute("src");ytShow(true);mediaInfo(t);remember(t);render();
+  ytApi().then(p=>{if(my!==playTok)return;p.loadVideoById(ids[i]);clearTimeout(ytHintT);
+      ytHintT=setTimeout(()=>{if(my===playTok&&ytOn&&(ytSt===-1||ytSt===5)){openNow();if(!ytHinted){ytHinted=true;toast("Tap the play button on the video to start the song.")}}},3500)})
+    .catch(()=>{if(my!==playTok)return;toast("YouTube did not load. Playing the short preview instead.");playAudio(t)});
+}
+function ytState(s){ytSt=s;if(!ytOn)return;if(s===0)step(1,true);else paint()}
+function ytFail(){
+  if(!ytOn)return;const t=cur();if(!t)return;const wiki=/^w:/.test(ytCache[t.id]||"");
+  if(ytI+1<ytIds.length){ytI++;ytSave(t.id,ytIds.slice(ytI),wiki?"w:":"");try{ytP.loadVideoById(ytIds[ytI])}catch(e){}return}
+  const give=()=>{toast("This song cannot be played in full here. Playing the short preview.");playAudio(t)};
+  if(!wiki){ytSave(t.id,[]);give();return}
+  // the free source's video would not play here: ask YouTube itself before giving up
+  const my=playTok;delete ytCache[t.id];
+  ytSearch(t).then(ids=>{if(my!==playTok)return;if(ids)ytSave(t.id,ids);if(ids&&ids.length){ytIds=ids;ytI=0;try{ytP.loadVideoById(ids[0])}catch(e){}}else give()});
+}
+// The video sits in its slot: full size on the player screen, a small live picture in the dock everywhere else.
+let nowUp=false,nowTab="player";
+function placeYT(){
+  const b=$("ytbox");if(b.hidden)return;const s=(nowUp&&$("ytSlot"))||(!nowUp&&!$("dock").hidden&&$("ytMini")),r=s&&s.getBoundingClientRect();
+  if(!r||!r.width){b.style.left="-999px";return}b.classList.toggle("small",s.id==="ytMini");b.style.left=r.left+"px";b.style.top=r.top+"px";b.style.width=r.width+"px";b.style.height=r.height+"px";
+}
+addEventListener("resize",placeYT);$("main").addEventListener("scroll",placeYT,{passive:true});$("now").addEventListener("scroll",placeYT,{passive:true});$("now").addEventListener("transitionend",placeYT);
+// One set of controls, whichever player has the song.
+const P={
+  paused:()=>ytOn?!(ytSt===1||ytSt===3):audio.paused,
+  time:()=>{try{return ytOn?(ytP&&ytP.getCurrentTime&&ytP.getCurrentTime())||0:audio.currentTime}catch(e){return 0}},
+  dur:()=>{try{return ytOn?(ytP&&ytP.getDuration&&ytP.getDuration())||0:(isFinite(audio.duration)?audio.duration:0)||0}catch(e){return 0}},
+  seek:s=>{try{if(ytOn){if(ytP&&ytP.seekTo)ytP.seekTo(s,true)}else audio.currentTime=s}catch(e){}},
+  play:()=>{try{if(ytOn){if(ytP&&ytP.playVideo)ytP.playVideo()}else audio.play().catch(()=>{})}catch(e){}},
+  pause:()=>{try{if(ytOn){if(ytP&&ytP.pauseVideo)ytP.pauseVideo()}else audio.pause()}catch(e){}}
+};
+function ytBox(){
+  const on=!!ytKey(),inp=el("input",{id:"ytKeyIn",type:"text",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder:"Paste your YouTube key","aria-label":"YouTube key"});
+  const save=async()=>{const k=inp.value.trim();if(!k){toast("Paste the key first.");return}
+    try{const r=await fetch("https://www.googleapis.com/youtube/v3/videos?part=id&id=jNQXAC9IVRw",{headers:{"X-Goog-Api-Key":k}});if(!r.ok)throw 0;ls.set("wax.ytkey",k);ytPause=0;ytNote="";toast("Full songs are on.");render()}
+    catch(e){toast(navigator.onLine===false?"You are offline. Connect to the internet and try again.":"That key did not work. Copy it again and try once more.")}};
+  return el("div",{class:"box"},el("b",{text:"Any song, in full"}),
+    el("p",{class:"muted small",text:on?"On. Songs you search play from start to finish in the official YouTube player. Google allows about 100 brand-new songs a day; songs you have played before and many well-known hits do not count.":"Songs you search play as 30-second previews. Add a free YouTube key to play them from start to finish in the official YouTube player."}),
+    ytNote==="quota"?el("p",{class:"small",style:"color:var(--bad)",text:"Today's allowance for brand-new songs is used up. It comes back tomorrow."}):ytNote==="key"?el("p",{class:"small",style:"color:var(--bad)",text:"Your YouTube key is not working. Remove it and paste it again."}):null,
+    on?el("button",{class:"btn",style:"align-self:flex-start",onclick:()=>{ls.set("wax.ytkey","");ytNote="";render();toast("Key removed.")},text:"Remove my key"}):el("div",{class:"keyrow"},inp,el("button",{class:"btn primary",onclick:save,text:"Save"})));
+}
+
+// ---------- sharing between devices (home-screen version only) ----------
+// The owner asked for songs saved on one device to show up on their others. The list of saved online songs
+// (never music files, never downloads) is kept in the owner's own free Firebase database under a 12-character code
+// made on the first device. Any device given that code reads and writes the same list. Each song carries the time
+// it last changed (m) and the newest change wins; a removed song leaves a marker ({x:1,m}) so it is removed everywhere.
+const syId=id=>/^[\w-]{1,60}$/.test(id);
+const syNew=()=>{const a="abcdefghjkmnpqrstuvwxyz23456789";return[...crypto.getRandomValues(new Uint8Array(12))].map(x=>a[x%a.length]).join("")};
+const syRec=t=>{const o={m:t.m||t.added||1,src:t.src==="full"?"full":"preview",title:t.title,artist:t.artist,album:t.album||"",dur:+t.dur||0,len:+t.len||0,url:t.url,artUrl:t.artUrl||"",link:t.link||"",artistId:+t.artistId||0,albumId:+t.albumId||0,no:+t.no||0,disc:+t.disc||1,fav:!!t.fav,added:+t.added||0};
+  if(t.free)o.free=t.free;if(t.iaId)o.iaId=t.iaId;if(ytCache[t.id])o.yt=ytCache[t.id];return o};
+function syLater(){if(!syOk(syCode))return;clearTimeout(syT);syT=setTimeout(sync,1500)}
+async function sync(){
+  if(!syReady||!syOk(syCode)||navigator.onLine===false)return;
+  if(syBusy){syAgain=true;return}syBusy=true;syAgain=false;const code=syCode;
+  try{
+    const r=await fetch(SY+code+".json",{cache:"no-store"});if(!r.ok)throw 0;
+    const R=await r.json()||{},rt=R.t&&typeof R.t==="object"?R.t:{},body={};let ch=false,ytCh=false;
+    if(code!==syCode)return;
+    for(const id in rt){ // what the other devices changed
+      const x=rt[id];if(!x||typeof x!=="object"||!syId(id))continue;
+      const m=+x.m||0,loc=tracks.find(t=>t.id===id),lm=loc?(loc.m||loc.added||1):(syGone[id]||0);if(m<=lm)continue;
+      if(x.x){if(loc){tracks=tracks.filter(t=>t.id!==id);loc.fav=false;found.set(id,loc);await tx("readwrite",s=>s.delete(id));if(!cur())qi=-1}syGone[id]=m;ch=true}
+      else if(https(x.url)){
+        const t=loc||found.get(id)||{id,cover:null};
+        Object.assign(t,{online:true,src:x.src==="full"?"full":"preview",title:String(x.title||"Untitled"),artist:String(x.artist||"Unknown artist"),album:String(x.album||""),dur:+x.dur||0,len:+x.len||0,url:x.url,artUrl:https(x.artUrl)?x.artUrl:"",link:https(x.link)?x.link:"",artistId:+x.artistId||0,albumId:+x.albumId||0,no:+x.no||0,disc:+x.disc||1,fav:!!x.fav,added:+x.added||m,m});
+        if(x.free==="ia"||x.free==="audius")t.free=x.free;if(iaOk(x.iaId))t.iaId=x.iaId;
+        delete t.art;keyOf.delete(t);if(!loc)tracks.push(t);delete syGone[id];await put(t,true);ch=true;
+        if(!ytCache[id]&&typeof x.yt==="string"&&/^(w:)?[\w,-]{11,60}$/.test(x.yt)){ytCache[id]=x.yt;ytCh=true}
+      }
+    }
+    if(ch)await dedupe(); // another device may have saved a song this one already has
+    for(const t of tracks){ // what this device changed
+      if(!t.online||!syId(t.id)||!https(t.url))continue;const x=rt[t.id],lm=t.m||t.added||1;
+      if(!x||(+x.m||0)<lm||(!x.x&&!x.yt&&ytCache[t.id]&&(+x.m||0)===lm))body["t/"+t.id]=syRec(t)}
+    for(const id in syGone){const x=rt[id];if(syId(id)&&!tracks.some(t=>t.id===id)&&(!x||(+x.m||0)<syGone[id]))body["t/"+id]={x:1,m:syGone[id]}}
+    // The YouTube key is never sent: it stays on each device and is pasted there by hand.
+    if(Object.keys(body).length||!R.rev){body.rev=Date.now();const w=await fetch(SY+code+".json?x-http-method-override=PATCH",{method:"POST",body:JSON.stringify(body)});if(!w.ok)throw 0;syRev=body.rev}else syRev=R.rev;
+    syErr=false;
+    if(ch){ls.set("wax.gone",syGone);if(ytCh)ls.set("wax.yt",ytCache);const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))render()}
+  }catch(e){syErr=true}
+  finally{syBusy=false;if(syAgain)syLater()}
+}
+if(ONLINE){
+  setInterval(async()=>{if(!syOk(syCode)||document.hidden||syBusy||navigator.onLine===false)return;try{const r=await fetch(SY+syCode+"/rev.json",{cache:"no-store"});if(r.ok&&(await r.json())!==syRev)sync()}catch(e){}},30000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});addEventListener("online",()=>sync());
+}
+function syBox(){
+  const head=el("b",{text:"Share between your devices"});
+  if(syOk(syCode)){const show=syCode.replace(/(.{4})(?=.)/g,"$1-");
+    return el("div",{class:"box"},head,
+      el("p",{class:"muted small",text:"On. Songs you save here show up on your other devices, and theirs show up here. To add a device, open Wax on it, go to Settings and type this code:"}),
+      el("div",{class:"sycode",text:show}),
+      el("p",{class:"muted small",text:"Keep the code to yourself. Your own music files, downloads and playlists stay on the device they are on."+(syErr?" The shared list could not be reached just now. Wax will try again.":"")}),
+      el("div",{class:"acts"},el("button",{class:"btn",onclick:()=>{try{navigator.clipboard.writeText(show).then(()=>toast("Code copied"),()=>toast("Could not copy. Type it by hand."))}catch(e){toast("Could not copy. Type it by hand.")}},text:"Copy code"}),
+        el("button",{class:"btn",onclick:()=>{syCode="";ls.set("wax.sync","");render();toast("Sharing is off on this device.")},text:"Turn off here"})));
+  }
+  const inp=el("input",{id:"syIn",type:"text",autocomplete:"off",autocapitalize:"off",spellcheck:"false",placeholder:"Code from your other device","aria-label":"Sharing code"});
+  const join=async()=>{const c=inp.value.toLowerCase().replace(/[^a-z0-9]/g,"");if(!syOk(c)){toast("The code is 12 letters and numbers. Check it and try again.");return}
+    try{const r=await fetch(SY+c+"/rev.json",{cache:"no-store"});if(!r.ok)throw 0;if(!(await r.json())){toast("That code is not in use. Check it and try again.");return}
+      syCode=c;ls.set("wax.sync",c);render();toast("Sharing is on. Your songs are on their way.");sync()}
+    catch(e){toast(navigator.onLine===false?"You are offline. Connect to the internet and try again.":"The shared list could not be reached. Try again in a moment.")}};
+  return el("div",{class:"box"},head,
+    el("p",{class:"muted small",text:"See the songs you save on all your devices. Turn it on here, then type the code it gives you on your other devices."}),
+    el("button",{class:"btn primary",style:"align-self:flex-start",onclick:()=>{syCode=syNew();ls.set("wax.sync",syCode);render();toast("Sharing is on.");sync()},text:"Turn on sharing"}),
+    el("p",{class:"muted small",text:"Already turned it on somewhere else? Type that code here:"}),
+    el("div",{class:"keyrow"},inp,el("button",{class:"btn",onclick:join,text:"Connect"})));
+}
+
+// ---------- playlists (kept on this device) ----------
+let lists=[];
+const keepLists=()=>ls.set("wax.lists",lists);
+const listById=id=>lists.find(l=>l.id===id);
+function saveToLib(t){const w=twin(t);if(w)return w;t.added=t.added||Date.now();tracks.push(t);put(t);return t}
+function addToList(l,t){const w=saveToLib(t);if(l.ids.includes(w.id)){toast("Already in "+l.name+".");return}l.ids.push(w.id);keepLists();toast("Added to "+l.name+".");render()}
+function newList(then){
+  const inp=el("input",{class:"field",type:"text",maxlength:"60",placeholder:"Name your playlist","aria-label":"Playlist name"});
+  const make=()=>{const n=inp.value.trim();if(!n){toast("Give it a name first.");return}const l={id:"l"+Date.now().toString(36),name:n,ids:[],made:Date.now()};lists.unshift(l);keepLists();closeSheet();if(then)then(l);else{render();toast("Playlist made.")}};
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")make()});
+  sheet(el("h3",{text:"New playlist"}),el("div",{style:"padding:0 8px 8px;display:flex;flex-direction:column;gap:10px"},inp,el("button",{class:"btn primary",onclick:make,text:"Make playlist"})));setTimeout(()=>inp.focus(),60);
+}
+function pickList(t){
+  sheet(el("h3",{text:"Add to a playlist"}),
+    el("button",{class:"opt",onclick:()=>newList(l=>addToList(l,t))},ic("plus"),"New playlist"),
+    lists.map(l=>el("button",{class:"opt",onclick:()=>{closeSheet();addToList(l,t)}},ic("list"),el("span",{},l.name,el("small",{text:l.ids.length+(l.ids.length===1?" song":" songs")})))));
+}
+
+// ---------- keeping songs on this device ----------
+// Only your own files and free songs whose artist or label allows it can be kept. Songs that play through
+// YouTube cannot be downloaded: the app never copies audio out of YouTube.
+const canKeep=t=>t.online&&t.src==="full"&&(t.free==="ia"||t.dlok===true);
+async function download(t){
+  if(t.blob||(twin(t)&&twin(t).blob)){toast("Already on this device.");return}
+  if(!t.online||t.src!=="full"){toast("This song plays through YouTube, so it cannot be downloaded. Free songs and your own files can.");return}
+  if(!canKeep(t)){toast("This artist has not allowed downloads. You can still play it any time you are online.");return}
+  if(t.dling)return;t.dling=true;render();
+  try{const r=await fetch(t.url);if(!r.ok)throw 0;const b=await r.blob();if(b.size<20000||/html|json|text/.test(b.type))throw 0;
+    const w=saveToLib(t);w.blob=b;w.dl=Date.now();await put(w);toast(stored&&db?"Downloaded. It now plays without internet.":"Downloaded for this visit only. This device would not store it.")}
+  catch(e){toast(navigator.onLine===false?"You are offline. Connect to the internet to download.":"This one could not be downloaded. It can still be played online.")}
+  finally{delete t.dling;render()}
+}
+function undownload(t){if(!t.online||!t.blob)return;delete t.blob;delete t.dl;put(t);toast("Removed from this device. It still plays online.");render()}
+
+// ---------- playback ----------
+let recent=[];
+function remember(t){const{art,cover,blob,dling,...m}=t;recent=[t.online?m:{id:t.id},...recent.filter(r=>r.id!==t.id)].slice(0,24);ls.set("wax.recent",recent)}
+const recents=()=>recent.map(r=>{let t=byId(r.id);if(!t&&r.online&&https(r.url)){t=r;found.set(r.id,t)}return t}).filter(Boolean);
+function libList(f){
+  const l=tracks.filter(t=>f==="liked"?t.fav:f==="files"?!t.online:f==="down"?!!t.blob&&t.online:true),s=prefs.sort;
+  return l.sort((a,b)=>s==="title"?a.title.localeCompare(b.title):s==="artist"?a.artist.localeCompare(b.artist)||a.title.localeCompare(b.title):(b.added||0)-(a.added||0));
+}
+function playFrom(list,id){
+  list.forEach(t=>{if(!tracks.includes(t))found.set(t.id,t)});
+  let ids=list.map(t=>t.id);if(prefs.shuffle){ids=ids.filter(x=>x!==id);for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}ids.unshift(id)}
+  queue=ids;qi=ids.indexOf(id);start();
+}
+function playNext(t){if(!tracks.includes(t))found.set(t.id,t);const c=cur();if(!c){queue=[t.id];qi=0;start();return}if(c.id===t.id)return;queue=queue.filter(x=>x!==t.id);qi=queue.indexOf(c.id);queue.splice(qi+1,0,t.id);toast("Plays next.")}
+function addQueue(t){if(!tracks.includes(t))found.set(t.id,t);if(!cur()){queue=[t.id];qi=0;start();return}if(!queue.includes(t.id))queue.push(t.id);toast("Added to the queue.")}
+let blobUrl="";
+function playAudio(t){
+  ytStop();if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=""}
+  const w=twin(t),b=t.blob||(w&&w.blob);
+  if(b){blobUrl=URL.createObjectURL(b);audio.src=blobUrl}else audio.src=t.url; // a song kept on this device plays from the device
+  audio.play().catch(()=>toast("Tap play to start the music."));mediaInfo(t);remember(t);render();
+}
+function start(){
+  const t=cur();if(!t)return;const my=++playTok;ytBusy=null;tint(t);
+  if(t.src==="preview"&&ONLINE){
+    audio.pause();try{if(ytOn&&ytP&&ytP.pauseVideo)ytP.pauseVideo()}catch(e){}ytBusy=t.id;render();
+    ytFind(t).then(ids=>{if(my!==playTok)return;ytBusy=null;if(ids&&ids.length)ytPlay(t,ids,0);else playAudio(t)});return;
+  }
+  playAudio(t);
+}
+function step(d,auto){
+  if(!queue.length)return;if(auto&&prefs.repeat==="one"){P.seek(0);P.play();return}
+  let n=qi+d;if(n>=queue.length){if(prefs.repeat==="all"||!auto)n=0;else{P.pause();return}}if(n<0)n=queue.length-1;qi=n;start();
+}
+const toggle=()=>{if(!cur())return;P.paused()?P.play():P.pause()};
+// ---------- one entry per song ----------
+// The owner asked that the same song never sits in the library twice. Two entries are the same song when they are
+// the same kind (both the same sort of online song, or both the person's own files), have the same artist and
+// title once capitals, accents and punctuation are ignored, and, for files, run within 2 seconds of each other.
+const keyOf=new WeakMap(),sameKey=t=>{let k=keyOf.get(t);if(k==null){k=norm(t.artist)+"|"+norm(t.title);keyOf.set(t,k)}return k};
+const alike=(a,b)=>!!a.online===!!b.online&&sameKey(a)===sameKey(b)&&(a.online?a.src===b.src:Math.abs((+a.dur||0)-(+b.dur||0))<=2);
+const twin=t=>tracks.find(x=>x.id===t.id)||tracks.find(x=>alike(x,t))||null; // the saved entry for this song, if any
+const isLiked=t=>{const w=twin(t);return!!(w&&w.fav)};
+// Folds repeats already in the library into one. The entry with the smallest id always wins, so every device
+// that shares the list picks the same one.
+async function dedupe(){
+  const keepers=[],drop=[];
+  for(const t of[...tracks].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)){const w=keepers.find(x=>alike(x,t));if(w)drop.push([t,w]);else keepers.push(t)}
+  for(const[t,w]of drop){
+    let ch=false;if(t.fav&&!w.fav){w.fav=true;ch=true}if(t.blob&&!w.blob){w.blob=t.blob;w.dl=t.dl;ch=true}
+    if(ytCache[t.id]&&!ytCache[w.id]){ytCache[w.id]=ytCache[t.id];ls.set("wax.yt",ytCache)}
+    tracks=tracks.filter(x=>x!==t);queue=queue.map(id=>id===t.id?w.id:id);lists.forEach(l=>{l.ids=[...new Set(l.ids.map(id=>id===t.id?w.id:id))]});if(t.online){found.set(t.id,t);syGone[t.id]=Date.now()}
+    await tx("readwrite",s=>s.delete(t.id));if(ch)await put(w);
+  }
+  if(drop.length){ls.set("wax.gone",syGone);keepLists();syLater()}
+}
+function like(t){const w=twin(t);
+  if(!w){t.added=Date.now();tracks.push(t);t.fav=true;put(t);toast("Added to Liked songs")}
+  else{w.fav=!w.fav;put(w)}
+  render()}
+async function forget(t){ // take a song out of the library altogether
+  const w=twin(t);if(!w)return;const playing=cur()===w;tracks=tracks.filter(x=>x!==w);lists.forEach(l=>l.ids=l.ids.filter(id=>id!==w.id));keepLists();
+  if(w.online){w.fav=false;delete w.blob;delete w.dl;found.set(w.id,w);syGone[w.id]=Date.now();ls.set("wax.gone",syGone);syLater()}
+  else{const c=cur();queue=queue.filter(id=>id!==w.id);qi=playing?-1:c?queue.indexOf(c.id):-1;if(playing){audio.pause();audio.removeAttribute("src");closeNow()}}
+  await tx("readwrite",s=>s.delete(w.id));toast("Removed from your library.");render()}
+audio.onended=()=>step(1,true);
+audio.onerror=()=>{const t=cur();if(audio.getAttribute("src")&&t)toast(t.online&&!t.blob?"This song could not be loaded. Check your connection.":"This song could not be played.")};
+audio.onplay=audio.onpause=()=>paint();
+function mediaInfo(t){try{if("mediaSession"in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album||"",artwork:https(t.artUrl)?[{src:t.artUrl,sizes:"300x300"}]:[]});
+  navigator.mediaSession.setActionHandler("play",()=>P.play());navigator.mediaSession.setActionHandler("pause",()=>P.pause());navigator.mediaSession.setActionHandler("nexttrack",()=>step(1));navigator.mediaSession.setActionHandler("previoustrack",()=>step(-1))}}catch(e){}}
+function setSleep(min){clearTimeout(sleepT);sleepMin=min;if(min){sleepT=setTimeout(()=>{P.pause();sleepMin=0;toast("Sleep timer: the music has stopped.");if(nowUp)renderNow()},min*60000);toast("The music stops in "+min+" minutes.")}else toast("Sleep timer is off.");if(nowUp)renderNow()}
+
+// ---------- live colours: the accent leans towards the cover of whatever is playing ----------
+function tint(t){
+  const r=document.documentElement.style;if(!t||!prefs.live||prefs.skin==="paper"){r.removeProperty("--accent");r.removeProperty("--on-accent");return}
+  const set=h=>{r.setProperty("--accent","hsl("+h+" 68% 72%)");r.setProperty("--on-accent","hsl("+h+" 60% 10%)")};
+  let h=0;for(const c of t.title+t.artist)h=(h*31+c.charCodeAt(0))>>>0;const my=t.id,src=https(t.artUrl)?t.artUrl:t.cover?sleeve(t):"";
+  if(!src){set(h%360);return}
+  const im=new Image();im.crossOrigin="anonymous";im.onerror=()=>{if(cur()&&cur().id===my)set(h%360)};
+  im.onload=()=>{if(!cur()||cur().id!==my)return;try{const c=document.createElement("canvas");c.width=c.height=12;const g=c.getContext("2d");g.drawImage(im,0,0,12,12);const d=g.getImageData(0,0,12,12).data;let bx=0,by=0,n=0;
+      for(let i=0;i<d.length;i+=4){const R=d[i]/255,G=d[i+1]/255,B=d[i+2]/255,mx=Math.max(R,G,B),mn=Math.min(R,G,B),dl=mx-mn;if(dl<.12)continue;let hh=mx===R?((G-B)/dl)%6:mx===G?(B-R)/dl+2:(R-G)/dl+4;hh*=Math.PI/3;bx+=Math.cos(hh)*dl;by+=Math.sin(hh)*dl;n++}
+      set(n?Math.round((Math.atan2(by,bx)*180/Math.PI+360)%360):h%360)}catch(e){set(h%360)}};
+  im.src=src;
+}
+
+// ---------- screens ----------
+let stack=[{v:"home"}];
+function top(){return stack[stack.length-1]}
+function go(v,x){stack.push(Object.assign({v},x||{}));render();$("main").scrollTop=0}
+function back(){if(stack.length>1)stack.pop();render()}
+function tab(v){stack=[{v}];render();$("main").scrollTop=0}
+function sheet(...kids){const v=$("veil");v.replaceChildren(el("div",{class:"sheet",role:"dialog","aria-modal":"true",onclick:e=>e.stopPropagation()},kids));v.hidden=false}
+function closeSheet(){$("veil").hidden=true;$("veil").replaceChildren()}
+$("veil").onclick=closeSheet;addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("veil").hidden)closeSheet();else if(nowUp)closeNow()}});
+function openNow(){if(!cur())return;nowUp=true;nowTab="player";$("now").classList.add("up");$("now").setAttribute("aria-hidden","false");renderNow();setTimeout(placeYT,360)}
+function closeNow(){nowUp=false;$("now").classList.remove("up");$("now").setAttribute("aria-hidden","true");placeYT();setTimeout(placeYT,360)}
+
+function songMenu(t){
+  const w=twin(t),inL=!!w,kept=!!(t.blob||w&&w.blob),own=!t.online,pl=top().v==="list"&&listById(top().id);
+  sheet(el("div",{class:"who"},el("img",{class:"art",src:sleeve(t),width:"44",height:"44",alt:""}),el("div",{style:"min-width:0"},el("b",{text:t.title}),el("span",{class:"muted small",text:t.artist}))),
+    el("button",{class:"opt",onclick:()=>{closeSheet();playNext(t)}},ic("next"),"Play next"),
+    el("button",{class:"opt",onclick:()=>{closeSheet();addQueue(t)}},ic("queue"),"Add to the queue"),
+    el("button",{class:"opt",onclick:()=>{closeSheet();like(t)}},ic(isLiked(t)?"heartOn":"heart"),isLiked(t)?"Remove from Liked songs":"Like"),
+    el("button",{class:"opt",onclick:()=>pickList(t)},ic("list"),"Add to a playlist"),
+    own?null:kept?el("button",{class:"opt",onclick:()=>{closeSheet();undownload(w&&w.blob?w:t)}},ic("check"),el("span",{},"Remove the download",el("small",{text:"It still plays when you are online"}))):
+      el("button",{class:"opt",onclick:()=>{closeSheet();download(t)}},ic("down"),el("span",{},"Download",el("small",{text:t.src!=="full"?"Not possible for songs that play through YouTube":canKeep(t)?"Keep it on this device to play without internet":"This artist has not allowed downloads"}))),
+    t.artistId?el("button",{class:"opt",onclick:()=>{closeSheet();closeNow();openPage("artist",t.artistId)}},ic("user"),"Go to the artist"):null,
+    t.albumId?el("button",{class:"opt",onclick:()=>{closeSheet();closeNow();openPage("album",t.albumId)}},ic("disc"),"Go to the album"):null,
+    t.iaId?el("button",{class:"opt",onclick:()=>{closeSheet();closeNow();openPage("ia",t.iaId)}},ic("disc"),"Go to the album"):null,
+    pl&&w?el("button",{class:"opt",onclick:()=>{pl.ids=pl.ids.filter(id=>id!==w.id);keepLists();closeSheet();render()}},ic("x"),"Take out of this playlist"):null,
+    inL?el("button",{class:"opt warn",onclick:()=>{closeSheet();forget(t)}},ic("trash"),own?"Delete from this device":"Remove from your library"):null);
+}
+function songRow(t,list){
+  const on=cur()&&cur().id===t.id,w=twin(t),kept=!!(t.blob||w&&w.blob),liked=isLiked(t);
+  return el("li",{class:"song"+(on?" on":"")},
+    el("button",{class:"play",onclick:()=>playFrom(list,t.id),"aria-label":"Play "+t.title+" by "+t.artist},
+      el("img",{class:"art",src:sleeve(t),width:"44",height:"44",alt:"",loading:"lazy"}),
+      el("span",{style:"min-width:0"},el("b",{text:t.title}),el("span",{class:"sub"},
+        t.dling?el("span",{class:"tag",text:"Downloading…"}):!t.online?el("span",{class:"tag dev",text:"Your file"}):kept?el("span",{class:"tag dev",text:"On device"}):t.src==="full"?el("span",{class:"tag",text:"Free"}):null,
+        el("span",{text:t.artist+(t.len||t.dur>31?", "+mmss(t.len||t.dur):"")})))),
+    el("button",{class:"ico"+(liked?" on":""),onclick:()=>like(t),"aria-label":liked?"Remove from Liked songs":"Like","aria-pressed":liked},ic(liked?"heartOn":"heart",20)),
+    el("button",{class:"ico",onclick:()=>songMenu(t),"aria-label":"More for "+t.title},ic("more",20)));
+}
+const songList=(l,max)=>el("ul",{class:"songs"},(max?l.slice(0,max):l).map(t=>songRow(t,l)));
+const card=(img,title,sub,fn,round)=>el("button",{class:"card"+(round?" round":""),onclick:fn},el("img",{src:img||BLANK,alt:"",loading:"lazy"}),el("b",{text:title}),sub?el("span",{text:sub}):null);
+const header=(title,right)=>el("div",{class:"head"},el("div",{style:"display:flex;align-items:center;gap:4px;min-width:0"},stack.length>1?el("button",{class:"ico",onclick:back,"aria-label":"Back",style:"margin-left:-10px"},ic("back")):null,el("h1",{text:title})),right||null);
+const hello=()=>{const h=new Date().getHours();return h<5?"Still up":h<12?"Good morning":h<18?"Good afternoon":"Good evening"};
+
+function viewHome(v){
+  const rec=recents(),liked=tracks.filter(t=>t.fav).length,down=tracks.filter(t=>t.blob&&t.online).length,files=tracks.filter(t=>!t.online).length;
+  v.append(el("div",{class:"head"},el("h1",{text:hello()}),el("button",{class:"ico",onclick:()=>go("settings"),"aria-label":"Settings"},ic("gear"))));
+  if(rec.length)v.append(el("section",{class:"sec"},el("h2",{text:"Jump back in"}),el("div",{class:"tiles"},rec.slice(0,6).map(t=>el("button",{class:"tile",onclick:()=>playFrom(rec,t.id)},el("img",{src:sleeve(t),alt:"",loading:"lazy"}),el("span",{text:t.title}))))));
+  const shelf=[["liked","heart","Liked songs",liked],["down","down","Downloads",down],["files","folder","Your files",files]].filter(x=>x[3]);
+  if(shelf.length||lists.length)v.append(el("section",{class:"sec"},el("h2",{text:"Your shelf"}),el("div",{class:"tiles"},
+    shelf.map(([id,i,n,c])=>el("button",{class:"tile",onclick:()=>go("list",{id})},el("i",{},ic(i)),el("span",{text:n+" ("+c+")"}))),
+    lists.slice(0,4).map(l=>el("button",{class:"tile",onclick:()=>go("list",{id:l.id})},el("i",{},ic("list")),el("span",{text:l.name}))))));
+  if(!tracks.length&&!rec.length)v.append(el("div",{class:"empty"},el("b",{text:"Three ways to fill this place"}),
+    el("span",{class:"muted",text:ONLINE?"Search for any song, browse free music you can keep, or add the music files you already own.":"Add the music files you already own. Searching for songs works in the home-screen version."}),
+    el("div",{class:"acts"},ONLINE?el("button",{class:"btn primary",onclick:()=>tab("search")},ic("search",18),"Search"):null,el("button",{class:"btn",onclick:()=>$("addFiles").click()},ic("plus",18),"Add your music"))));
+  if(ONLINE){
+    if(!chartsTried){chartsTried=true;cat.charts().then(c=>{charts=c;if(top().v==="home")render()}).catch(()=>{})}
+    if(!trendTried){trendTried=true;cat.trending().then(c=>{trend=c;if(top().v==="home")render()}).catch(()=>{})}
+    if(charts&&charts.length)v.append(el("section",{class:"sec"},el("h2",{text:"Top songs right now"}),el("div",{class:"strip"},charts.map(t=>card(sleeve(t),t.title,t.artist,()=>playFrom(charts,t.id))))));
+    if(trend&&trend.length)v.append(el("section",{class:"sec"},el("h2",{text:"Free, full-length, no ads"}),el("p",{class:"muted small hint",text:"Posted by the artists themselves."}),el("div",{class:"strip"},trend.map(t=>card(sleeve(t),t.title,t.artist,()=>playFrom(trend,t.id))))));
+  }
+}
+function fillSearch(b){
+  b.replaceChildren();const q=S.q,nq=norm(q),mine=q?tracks.filter(t=>norm(t.title+" "+t.artist+" "+(t.album||"")).includes(nq)):[];
+  if(!q){b.append(el("p",{class:"muted",style:"margin:0",text:ONLINE?"Type a song, an artist or an album.":"Type to look through your own music."}));return}
+  const tabs=ONLINE?[["songs","Songs"],["artists","Artists"],["albums","Albums"],["free","Free"],["mine","Your music"]]:[["mine","Your music"]];if(!ONLINE)S.tab="mine";
+  b.append(el("div",{class:"chips"},tabs.map(([k,n])=>el("button",{class:"chip","aria-pressed":S.tab===k,onclick:()=>{S.tab=k;S.more=60;sPaint();extra(k)},text:n}))));
+  if(S.tab==="mine"){b.append(mine.length?songList(mine):el("p",{class:"muted",style:"margin:0",text:"Nothing in your library matches that."}));return}
+  if(S.tab==="free"){
+    if(!S.free&&!S.freeAlbums){b.append(el("p",{class:"muted",style:"margin:0",text:"Looking through free music…"}));return}
+    if(S.free&&S.free.length)b.append(el("section",{class:"sec"},el("h2",{text:"Free songs"}),songList(S.free,S.more)));
+    if(S.freeAlbums&&S.freeAlbums.length)b.append(el("section",{class:"sec"},el("h2",{text:"Free albums you can keep"}),el("p",{class:"muted small hint",text:"Shared by their labels and bands through the Internet Archive."}),el("div",{class:"grid"},S.freeAlbums.map(a=>card(a.art,a.name,a.artist,()=>openPage("ia",a.id))))));
+    if(S.free&&S.freeAlbums&&!S.free.length&&!S.freeAlbums.length)b.append(el("p",{class:"muted",style:"margin:0",text:"No free music matches that. Try a style, like jazz or lofi."}));return}
+  if(S.busy&&!S.res){b.append(el("p",{class:"muted",style:"margin:0",text:S.slow?"The song list is slow to answer. Still trying…":"Searching…"}));return}
+  if(S.err){b.append(el("div",{class:"empty"},el("span",{text:S.err}),el("button",{class:"btn",onclick:()=>runSearch(S.q),text:"Search again"})));return}
+  const r=S.res;if(!r)return;
+  if(S.tab==="songs"){if(!r.songs.length){b.append(el("p",{class:"muted",style:"margin:0",text:"No songs match that. Check the spelling, or try the Free tab."}));return}
+    b.append(songList(r.songs,S.more));if(r.songs.length>S.more)b.append(el("button",{class:"btn",style:"align-self:center",onclick:()=>{S.more+=60;sPaint()},text:"Show more"}))}
+  if(S.tab==="artists")b.append(r.artists.length?el("div",{class:"grid"},r.artists.map(a=>card(BLANK,a.name,a.genre,()=>openPage("artist",a.id),true))):el("p",{class:"muted",style:"margin:0",text:"No artists match that."}));
+  if(S.tab==="albums")b.append(r.albums.length?el("div",{class:"grid"},r.albums.map(a=>card(a.art,a.name,a.artist+(a.year?", "+a.year:""),()=>openPage("album",a.id)))):el("p",{class:"muted",style:"margin:0",text:"No albums match that."}));
+}
+function viewSearch(v){
+  const inp=el("input",{id:"q",type:"search",value:S.q,placeholder:ONLINE?"Songs, artists, albums":"Search your music",autocomplete:"off","aria-label":"Search",enterkeyhint:"search"});
+  inp.addEventListener("input",()=>{clearTimeout(sT);const q=inp.value;if(!ONLINE){S.q=q.trim();sPaint();return}sT=setTimeout(()=>runSearch(q,true),380)});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){inp.blur();runSearch(inp.value,true)}});
+  const res=el("div",{id:"sres",style:"display:flex;flex-direction:column;gap:18px"});
+  v.append(header("Search"),el("label",{class:"searchbar"},ic("search",20),inp),res);fillSearch(res);
+}
+function viewLibrary(v){
+  const n=f=>libList(f).length;
+  v.append(header("Library",el("button",{class:"ico",onclick:()=>go("settings"),"aria-label":"Settings"},ic("gear"))),
+    el("div",{class:"box",style:"gap:2px;padding:6px"},
+      [["liked","heart","Liked songs"],["down","down","Downloads"],["files","folder","Your files"],["all","lib","Everything you saved"]].map(([id,i,name])=>el("button",{class:"opt",onclick:()=>go("list",{id})},ic(i),el("span",{style:"flex:1"},name),el("span",{class:"muted num",text:String(n(id==="all"?"":id))})))),
+    el("section",{class:"sec"},el("div",{class:"head",style:"margin-bottom:6px"},el("h2",{text:"Playlists",style:"margin:0"}),el("button",{class:"btn",onclick:()=>newList()},ic("plus",17),"New")),
+      lists.length?el("div",{class:"box",style:"gap:2px;padding:6px"},lists.map(l=>el("button",{class:"opt",onclick:()=>go("list",{id:l.id})},ic("list"),el("span",{style:"flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},l.name),el("span",{class:"muted num",text:String(l.ids.filter(id=>tracks.some(t=>t.id===id)).length)})))):
+        el("p",{class:"muted",style:"margin:0",text:"Make a playlist, then add songs to it from the three dots next to any song."})),
+    el("section",{class:"sec"},el("h2",{text:"Your own music"}),el("p",{class:"muted small hint",text:"Add music files you already have. They stay on this device and play without internet."}),
+      el("div",{class:"acts"},el("button",{class:"btn primary",onclick:()=>$("addFiles").click()},ic("plus",17),"Add songs"),("webkitdirectory"in $("addFolder")&&!matchMedia("(pointer:coarse)").matches)?el("button",{class:"btn",onclick:()=>$("addFolder").click()},ic("folder",17),"Add a whole folder"):null)));
+}
+function viewList(v,s){
+  const pl=listById(s.id),names={liked:"Liked songs",down:"Downloads",files:"Your files",all:"Everything you saved"};
+  const l=pl?pl.ids.map(id=>tracks.find(t=>t.id===id)).filter(Boolean):libList(s.id==="all"?"":s.id);
+  const rename=()=>{const inp=el("input",{class:"field",type:"text",maxlength:"60",value:pl.name,"aria-label":"Playlist name"});sheet(el("h3",{text:"Rename playlist"}),el("div",{style:"padding:0 8px 8px;display:flex;flex-direction:column;gap:10px"},inp,el("button",{class:"btn primary",onclick:()=>{const n=inp.value.trim();if(n){pl.name=n;keepLists()}closeSheet();render()},text:"Save name"})))};
+  const remove=()=>sheet(el("h3",{text:"Delete “"+pl.name+"”?"}),el("p",{class:"muted",style:"margin:0 8px 10px",text:"The playlist is deleted. Its songs stay in your library."}),el("button",{class:"opt warn",onclick:()=>{lists=lists.filter(x=>x!==pl);keepLists();closeSheet();back()}},ic("trash"),"Delete playlist"),el("button",{class:"opt",onclick:closeSheet},ic("x"),"Keep it"));
+  v.append(header(pl?pl.name:names[s.id]||"Songs"));
+  v.append(el("div",{class:"acts"},l.length?el("button",{class:"btn primary",onclick:()=>playFrom(l,l[0].id)},ic("play",18),"Play"):null,
+    l.length>1?el("button",{class:"btn",onclick:()=>{prefs.shuffle=true;keep();playFrom(l,l[Math.floor(Math.random()*l.length)].id)}},ic("shuffle",18),"Shuffle"):null,
+    !pl&&l.length>1?el("select",{class:"btn","aria-label":"Sort by",onchange:e=>{prefs.sort=e.target.value;keep();render()}},[["added","Newest first"],["title","By title"],["artist","By artist"]].map(([k,n])=>el("option",{value:k,selected:prefs.sort===k,text:n}))):null,
+    pl?el("button",{class:"btn",onclick:rename,text:"Rename"}):null,pl?el("button",{class:"btn",style:"color:var(--bad)",onclick:remove,text:"Delete"}):null));
+  const empty={liked:"Tap the heart on any song and it lands here.",down:"Free songs and albums you download show up here and play without internet. Look in Search, under Free.",files:"Add music files you already have from Library.",all:"Songs you like, download or add to a playlist are saved here."};
+  v.append(l.length?songList(l):el("p",{class:"muted",style:"margin:0",text:pl?"This playlist is empty. Add songs from the three dots next to any song.":empty[s.id]||""}));
+}
+function viewPage(v,s){
+  const d=pages.get(s.v+s.id);
+  if(!d){v.append(header(""),el("p",{class:"muted",text:"Loading…"}));return}
+  if(d.error){v.append(header(""),el("div",{class:"empty"},el("span",{text:navigator.onLine===false?"You are offline. Connect to the internet and try again.":"This page could not be loaded just now."}),el("button",{class:"btn",onclick:()=>{stack.pop();openPage(s.v,s.id)},text:"Try again"})));return}
+  if(s.v==="artist"){
+    v.append(header(""),el("div",{class:"hero"},el("i",{style:"border-radius:999px"},ic("user",44)),el("div",{},el("h1",{text:d.name}),el("span",{class:"muted",text:d.genre}))),
+      el("div",{class:"acts"},d.songs.length?el("button",{class:"btn primary",onclick:()=>playFrom(d.songs,d.songs[0].id)},ic("play",18),"Play"):null));
+    if(d.songs.length)v.append(el("section",{class:"sec"},el("h2",{text:"Songs"}),songList(d.songs,s.all?200:8),d.songs.length>8&&!s.all?el("button",{class:"btn",style:"margin-top:8px",onclick:()=>{s.all=true;render()},text:"Show all "+d.songs.length}):null));
+    if(d.albums.length)v.append(el("section",{class:"sec"},el("h2",{text:"Albums"}),el("div",{class:"grid"},d.albums.map(a=>card(a.art,a.name,a.year,()=>openPage("album",a.id))))));return}
+  const ia=s.v==="ia";
+  const all=async()=>{const todo=d.songs.filter(t=>!t.blob&&!(twin(t)&&twin(t).blob));if(!todo.length){toast("The whole album is already on this device.");return}toast("Downloading "+todo.length+(todo.length===1?" song…":" songs…"));for(const t of todo)await download(t)};
+  v.append(header(""),el("div",{class:"hero"},el("img",{src:d.art||BLANK,alt:""}),el("div",{style:"min-width:0"},el("h1",{text:d.name}),
+      !ia&&d.artistId?el("button",{class:"muted",style:"text-decoration:underline;text-align:left",onclick:()=>openPage("artist",d.artistId),text:d.artist}):el("span",{class:"muted",text:d.artist}),
+      el("div",{class:"muted small",text:(d.year?d.year+", ":"")+d.songs.length+(d.songs.length===1?" song":" songs")}))),
+    el("div",{class:"acts"},d.songs.length?el("button",{class:"btn primary",onclick:()=>playFrom(d.songs,d.songs[0].id)},ic("play",18),"Play"):null,
+      ia&&d.songs.length?el("button",{class:"btn",onclick:all},ic("down",18),"Download album"):null,
+      ia?el("a",{class:"btn",href:d.page,target:"_blank",rel:"noopener"},ic("out",17),"Its page"):null));
+  if(ia)v.append(el("p",{class:"muted small",style:"margin:0",text:"From the Internet Archive, shared by the label or band."+(d.licence?" Free licence: "+d.licence:"")}));
+  v.append(d.songs.length?songList(d.songs):el("p",{class:"muted",style:"margin:0",text:ia?"This one has no songs that can be played here.":"No songs here can be played."}));
+}
+function viewSettings(v){
+  v.append(header("Settings"),
+    el("div",{class:"box"},el("b",{text:"Colours"}),el("div",{class:"skins"},SKINS.map(([k,n,bg,ac])=>el("button",{class:"skin","aria-pressed":prefs.skin===k,onclick:()=>{prefs.skin=k;keep();skin();tint(cur()||null);render()}},el("i",{style:"background:linear-gradient(135deg,"+bg+" 55%,"+ac+" 55%)"}),n))),
+      el("div",{class:"row"},el("span",{},"Live colours",el("div",{class:"muted small",text:"The accent colour follows the cover of the song that is playing."})),el("button",{class:"sw",role:"switch","aria-checked":!!prefs.live,"aria-label":"Live colours",onclick:()=>{prefs.live=!prefs.live;keep();tint(cur()||null);render()}}))),
+    ONLINE?ytBox():null,ONLINE?syBox():null,
+    el("div",{class:"box"},el("b",{text:"Where the music comes from"}),
+      el("p",{class:"muted small",text:"Your files: music you add yourself. It never leaves this device."}),
+      el("p",{class:"muted small",text:"Free: songs artists posted on Audius, and albums that labels and bands share through the Internet Archive. Albums from the Archive can be downloaded and kept."}),
+      el("p",{class:"muted small",text:"Everything else: found through Apple's song list and played in the official YouTube player. Those cannot be downloaded."})),
+    el("p",{class:"muted small",style:"margin:0",text:(stored&&db?"Your library is saved on this device.":"This device is not letting Wax save, so your library lasts for this visit only.")+" "+tracks.length+(tracks.length===1?" song":" songs")+" saved."}));
+}
+const TABS=[["home","Home","home"],["search","Search","search"],["library","Library","lib"]];
+function render(){
+  const s=top(),v=$("view");v.replaceChildren();
+  ({home:viewHome,search:viewSearch,library:viewLibrary,list:viewList,artist:viewPage,album:viewPage,ia:viewPage,settings:viewSettings}[s.v]||viewHome)(v,s);
+  const root=stack[0].v;
+  $("nav").replaceChildren(el("div",{class:"brand"},svgOf(LOGO),"Wax"),...TABS.map(([k,n,i])=>el("button",{"aria-current":root===k?"page":false,onclick:()=>tab(k)},ic(i),n)));
+  if(nowUp)renderNow();paint();
+}
+function renderNow(){
+  const n=$("now"),t=cur();if(!t){closeNow();return}
+  const yt=ytOn||ytBusy===t.id,w=twin(t),kept=!!(t.blob||w&&w.blob),liked=isLiked(t);
+  const from=ytOn?"Playing in the official YouTube player":ytBusy===t.id?"Finding the full song…":!t.online?"Your own file":kept?"Playing from this device":t.src==="full"?"Free and full-length":"30-second preview";
+  const kids=[el("div",{class:"top"},el("button",{class:"ico",onclick:closeNow,"aria-label":"Close the player"},ic("chev")),el("span",{class:"from",text:from}),el("button",{class:"ico",onclick:()=>songMenu(t),"aria-label":"More"},ic("more")))];
+  if(nowTab==="queue"){
+    const up=queue.slice(qi+1).map(byId).filter(Boolean);
+    kids.push(el("h2",{text:"Up next"}),up.length?el("ul",{class:"songs"},up.map(x=>el("li",{class:"song"},el("button",{class:"play",onclick:()=>{qi=queue.indexOf(x.id);start()}},el("img",{class:"art",src:sleeve(x),width:"44",height:"44",alt:""}),el("span",{style:"min-width:0"},el("b",{text:x.title}),el("span",{class:"sub"},el("span",{text:x.artist})))),el("span"),el("button",{class:"ico",onclick:()=>{queue=queue.filter((id,i)=>id!==x.id||i<=qi);renderNow()},"aria-label":"Take "+x.title+" out of the queue"},ic("x",18))))):el("p",{class:"muted",style:"margin:0",text:"Nothing after this song. Play something from a list and the rest lines up here."}),
+      el("button",{class:"btn",style:"align-self:center",onclick:()=>{nowTab="player";renderNow();setTimeout(placeYT,30)},text:"Back to the player"}));
+  }else{
+    const rep=prefs.repeat;
+    kids.push(ytOn?el("div",{class:"ytslot",id:"ytSlot"}):el("div",{class:"deck"},el("div",{class:"disc"},el("img",{src:sleeve(t),alt:""})),svgOf(ARM)),
+      el("div",{class:"meta"},el("div",{style:"min-width:0"},el("h2",{text:t.title}),el("div",{class:"muted",text:t.artist})),el("button",{class:"ico"+(liked?" on":""),onclick:()=>like(t),"aria-label":liked?"Remove from Liked songs":"Like"},ic(liked?"heartOn":"heart",26))),
+      el("div",{class:"seek"},el("input",{type:"range",id:"seek",min:"0",max:"1000",value:"0","aria-label":"Position in the song",oninput:e=>{const d=P.dur();if(d)P.seek(d*e.target.value/1000)}}),el("div",{},el("span",{class:"num",id:"tNow",text:"0:00"}),el("span",{class:"num",id:"tEnd",text:"0:00"}))),
+      el("div",{class:"ctl"},el("button",{class:"tog","aria-pressed":!!prefs.shuffle,"aria-label":"Shuffle",onclick:()=>{prefs.shuffle=!prefs.shuffle;keep();renderNow();toast(prefs.shuffle?"Shuffle is on for the next list you play.":"Shuffle is off.")}},ic("shuffle")),
+        el("button",{onclick:()=>{if(P.time()>4)P.seek(0);else step(-1)},"aria-label":"Previous song"},ic("prev",28)),el("button",{class:"big",id:"nowPlay",onclick:toggle,"aria-label":"Play or pause"},ic("play")),el("button",{onclick:()=>step(1),"aria-label":"Next song"},ic("next",28)),
+        el("button",{class:"tog","aria-pressed":rep!=="off","aria-label":"Repeat: "+(rep==="one"?"this song":rep==="all"?"the whole list":"off"),onclick:()=>{prefs.repeat=rep==="off"?"all":rep==="all"?"one":"off";keep();renderNow();toast(prefs.repeat==="one"?"Repeating this song.":prefs.repeat==="all"?"Repeating the whole list.":"Repeat is off.")}},ic("repeat"),rep==="one"?el("span",{class:"one",text:"1"}):null)),
+      el("div",{class:"extra"},
+        el("button",{onclick:()=>{nowTab="queue";renderNow();placeYT()}},ic("queue"),"Up next"),
+        el("button",{onclick:()=>pickList(t)},ic("list"),"Playlist"),
+        !t.online?null:el("button",{class:kept?"on":"",onclick:()=>kept?undownload(w&&w.blob?w:t):download(t)},ic(kept?"check":"down"),t.dling?"Downloading":kept?"On device":"Download"),
+        el("button",{class:sleepMin?"on":"",onclick:()=>sheet(el("h3",{text:"Stop the music after"}),[15,30,45,60].map(m=>el("button",{class:"opt",onclick:()=>{closeSheet();setSleep(m)}},ic("moon"),m+" minutes")),sleepMin?el("button",{class:"opt",onclick:()=>{closeSheet();setSleep(0)}},ic("x"),"Turn the timer off"):null)},ic("moon"),sleepMin?sleepMin+" min":"Sleep")),
+      ytOn&&ytOk(ytIds[ytI])?el("a",{class:"btn",style:"align-self:center",href:"https://music.youtube.com/watch?v="+ytIds[ytI],target:"_blank",rel:"noopener"},ic("out",17),"Open in YouTube Music"):null,
+      t.src==="preview"&&!yt&&ONLINE&&!ytKey()?el("button",{class:"btn",style:"align-self:center",onclick:()=>{closeNow();go("settings")},text:"Hear the whole song"}):null);
+  }
+  n.replaceChildren(el("div",{class:"np"},kids));paint();placeYT();
+}
+let lastYt=null;
+function paint(){ // the quick parts: play buttons, times, the dock
+  const t=cur(),dock=$("dock"),playing=!!t&&!P.paused();document.body.classList.toggle("playing",playing);
+  dock.hidden=!t;if(t){
+    if(nowUp&&lastYt!==ytOn&&nowTab==="player"){lastYt=ytOn;renderNow();return}lastYt=ytOn;
+    dock.classList.toggle("vid",ytOn);const a=$("dockArt"),src=sleeve(t);if(a.getAttribute("src")!==src){delete a.dataset.fb;a.src=src}
+    $("dockTitle").textContent=t.title;$("dockSub").textContent=ytBusy===t.id?"Finding the full song…":t.artist;
+    $("dockPlay").replaceChildren(ic(playing?"pause":"play"));$("dockNext").replaceChildren(ic("next"));
+    const f=$("dockFav"),lk=isLiked(t);f.replaceChildren(ic(lk?"heartOn":"heart",20));f.classList.toggle("on",lk);
+    const d=P.dur(),c=P.time();$("dockBar").style.width=(d?Math.min(100,c/d*100):0)+"%";
+    const np=$("nowPlay");if(np)np.replaceChildren(ic(playing?"pause":"play"));
+    const sk=$("seek");if(sk&&document.activeElement!==sk)sk.value=d?Math.round(c/d*1000):0;
+    if($("tNow")){$("tNow").textContent=mmss(c);$("tEnd").textContent=mmss(d||t.len||t.dur)}
+  }
+  placeYT();
+}
+setInterval(()=>{if(cur()&&!document.hidden)paint()},500);
+$("dock").onclick=openNow;
+$("dockPlay").onclick=e=>{e.stopPropagation();toggle()};$("dockNext").onclick=e=>{e.stopPropagation();step(1)};$("dockFav").onclick=e=>{e.stopPropagation();const t=cur();if(t)like(t)};
+addEventListener("keydown",e=>{if(e.code==="Space"&&!/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test((document.activeElement||{}).tagName||"")){e.preventDefault();toggle()}});
+
+// ---------- start ----------
+// The first time Wax opens on a device that had the owner's older player, its saved songs, files and settings are
+// carried over once and the old copy is cleared away.
+async function moveIn(){
+  if(ls.get("wax.moved",0))return;
+  try{
+    const old=await idb("nightjar",false);
+    if(old){const rows=await tx("readonly",s=>s.getAll(),old)||[];for(const r of rows){if(r&&r.id&&r.id!=="demo"&&!r.demo){delete r.lrc;await tx("readwrite",s=>s.put(r))}}old.close();try{indexedDB.deleteDatabase("nightjar")}catch(e){}}
+    for(const k of["ytkey","yt","sync","gone","recent"]){const val=ls.get("nightjar."+k,null);if(val!=null&&ls.get("wax."+k,null)==null)ls.set("wax."+k,val)}
+    for(const k of["prefs","ytkey","yt","sync","gone","recent"])ls.del("nightjar."+k);
+  }catch(e){}
+  ls.set("wax.moved",1);
+}
+(async function(){
+  skin();render();
+  db=await idb("wax",true);await moveIn();
+  ytCache=ls.get("wax.yt",{});if(!ytCache||typeof ytCache!=="object"||Array.isArray(ytCache))ytCache={};
+  syCode=ONLINE?ls.get("wax.sync",""):"";if(!syOk(syCode))syCode="";syGone=ls.get("wax.gone",{});if(!syGone||typeof syGone!=="object"||Array.isArray(syGone))syGone={};
+  recent=ls.get("wax.recent",[]);if(!Array.isArray(recent))recent=[];
+  lists=ls.get("wax.lists",[]);if(!Array.isArray(lists))lists=[];lists=lists.filter(l=>l&&l.id&&Array.isArray(l.ids));
+  const rows=await tx("readonly",s=>s.getAll())||[];tracks=rows.filter(r=>r&&r.id&&(r.online?https(r.url):r.blob));
+  await dedupe();syReady=true;render();if(ONLINE)sync();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+})();
+})();
+</script>
+</body>
+</html>
